@@ -290,6 +290,15 @@ const char *lookupName(KeySym sym) {
     const auto *result = findValue(map, sym);
     return result ? *result : nullptr;
 }
+
+KeyStates resolveVirtualHyper(KeyStates states) {
+    // Some keymaps put Hyper on Mod4 together with Super.
+    if (states.test(KeyState::Hyper2) &&
+        !(states & KeyStates{KeyState::Super, KeyState::Super2})) {
+        states |= KeyState::Hyper;
+    }
+    return states.unset(KeyState::Hyper2);
+}
 } // namespace
 
 Key::Key(const char *keyString) : Key() {
@@ -337,11 +346,13 @@ bool Key::isReleaseOfModifier(const Key &key) const {
     if (!key.isModifier()) {
         return false;
     }
-    auto states = keySymToStates(key.sym()) | key.states();
+    const auto pressedStates = resolveVirtualHyper(key.states());
+    auto states = keySymToStates(key.sym()) | pressedStates;
     // Now we need reverse of keySymToStates.
 
     std::vector<Key> keys;
-    keys.emplace_back(key.sym(), states);
+    // check() already accounts for the pressed modifier's own state.
+    keys.emplace_back(key.sym(), pressedStates);
     if (key.states() & KeyState::Ctrl) {
         if (key.sym() != FcitxKey_Control_R) {
             keys.emplace_back(FcitxKey_Control_L, states);
@@ -383,8 +394,9 @@ bool Key::isReleaseOfModifier(const Key &key) const {
 }
 
 bool Key::check(const Key &key) const {
-    auto states = states_ & KeyStates({KeyState::Ctrl_Alt_Shift,
-                                       KeyState::Super, KeyState::Mod3});
+    const auto keyStates = resolveVirtualHyper(states_);
+    auto states = keyStates & KeyStates({KeyState::Ctrl_Alt_Shift,
+                                         KeyState::Super, KeyState::Mod3});
     if (states_.test(KeyState::Super2)) {
         states |= KeyState::Super;
     }
@@ -399,12 +411,13 @@ bool Key::check(const Key &key) const {
     }
 
     if (isModifier()) {
-        Key keyAlt = *this;
-        auto states = states_ & (~keySymToStates(sym_));
-        keyAlt.states_ |= keySymToStates(sym_);
-
-        return (key.sym_ == sym_ && key.states_ == states) ||
-               (key.sym_ == keyAlt.sym_ && key.states_ == keyAlt.states_);
+        auto modifier = keySymToStates(sym_);
+        if ((sym_ == FcitxKey_Hyper_L || sym_ == FcitxKey_Hyper_R) &&
+            (keyStates | key.states_) == KeyState::Hyper) {
+            modifier = KeyState::Hyper;
+        }
+        return key.sym_ == sym_ && (key.states_ == keyStates.unset(modifier) ||
+                                    key.states_ == (keyStates | modifier));
     }
 
     return (key.sym_ == sym_ && key.states_ == states);
@@ -498,9 +511,9 @@ Key Key::normalize() const {
     }
 
     /* key state != 0 */
-    key.states_ =
-        key.states_ & KeyStates({KeyState::Ctrl_Alt_Shift, KeyState::Super,
-                                 KeyState::Mod3, KeyState::Super2});
+    key.states_ = resolveVirtualHyper(key.states_) &
+                  KeyStates({KeyState::Ctrl_Alt_Shift, KeyState::Super,
+                             KeyState::Mod3, KeyState::Super2});
     if (key.states_.test(KeyState::Super2)) {
         key.states_ = key.states_.unset(KeyState::Super2);
         key.states_ |= KeyState::Super;

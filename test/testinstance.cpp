@@ -12,6 +12,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include "fcitx-config/rawconfig.h"
 #include "fcitx-utils/eventdispatcher.h"
 #include "fcitx-utils/key.h"
 #include "fcitx-utils/log.h"
@@ -20,6 +21,7 @@
 #include "fcitx-utils/testing.h"
 #include "fcitx/addonmanager.h"
 #include "fcitx/event.h"
+#include "fcitx/globalconfig.h"
 #include "fcitx/inputmethodgroup.h"
 #include "fcitx/inputmethodmanager.h"
 #include "fcitx/instance.h"
@@ -170,6 +172,22 @@ void testModifierOnlyHotkey(Instance &instance) {
             uuid, Key("Shift+Shift_R"), true));
         FCITX_ASSERT(!testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Shift+Shift_L"), true));
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim");
+
+        RawConfig hotkeys;
+        hotkeys.setValueByPath("Hotkey/ActivateKeys/0", "Hyper+space");
+        hotkeys.setValueByPath("Hotkey/DeactivateKeys/0", "Hyper_L");
+        instance.globalConfig().load(hotkeys, true);
+        auto send = [&](Key key, bool release) {
+            testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, key, release);
+        };
+        send(Key("Hyper_L"), false);
+        send(Key("Hyper+Hyper_L"), true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "keyboard-us");
+        send(Key("Hyper_L"), false);
+        send(Key("Hyper+space"), false);
+        send(Key("Hyper+space"), true);
+        send(Key("Hyper+Hyper_L"), true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim");
     });
 }

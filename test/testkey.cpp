@@ -106,6 +106,30 @@ int main() {
                      .check(fcitx::Key("Super+space")));
     FCITX_ASSERT(!fcitx::Key(FcitxKey_None).check(fcitx::Key(FcitxKey_None)));
 
+    for (const auto mod : {fcitx::KeyState::Hyper, fcitx::KeyState::Super,
+                           fcitx::KeyState::Hyper2}) {
+        const fcitx::Key bare(FcitxKey_Hyper_L);
+        const fcitx::Key held(FcitxKey_Hyper_L, mod);
+        FCITX_ASSERT(held.check(bare));
+        FCITX_ASSERT(held.isReleaseOfModifier(bare));
+        FCITX_ASSERT(bare.isReleaseOfModifier(held));
+    }
+    FCITX_ASSERT(fcitx::Key("Hyper+Hyper_R").check(FcitxKey_Hyper_R));
+    FCITX_ASSERT(!fcitx::Key("Hyper+Hyper_R")
+                      .isReleaseOfModifier(fcitx::Key("Hyper_L")));
+    FCITX_ASSERT(!fcitx::Key("Control+Hyper+Hyper_L").check(FcitxKey_Hyper_L));
+    FCITX_ASSERT(!fcitx::Key("Super+Hyper+Hyper_L")
+                      .isReleaseOfModifier(fcitx::Key("Hyper_L")));
+    FCITX_ASSERT(fcitx::Key(FcitxKey_space, fcitx::KeyState::Hyper2)
+                     .check(fcitx::Key("Hyper+space")));
+    FCITX_ASSERT(fcitx::Key(FcitxKey_space, fcitx::KeyState::Hyper2)
+                     .normalize()
+                     .states() == fcitx::KeyState::Hyper);
+    FCITX_ASSERT(fcitx::Key(FcitxKey_space,
+                            {fcitx::KeyState::Super2, fcitx::KeyState::Hyper2})
+                     .normalize()
+                     .states() == fcitx::KeyState::Super);
+
     // Test complex parse
     auto keyList = fcitx::Key::keyListFromString(
         "CTRL_A Control+B Control+Alt+c Control+Alt+Shift+d "
