@@ -106,6 +106,24 @@ int main() {
                      .check(fcitx::Key("Super+space")));
     FCITX_ASSERT(!fcitx::Key(FcitxKey_None).check(fcitx::Key(FcitxKey_None)));
 
+    for (const auto sym : {FcitxKey_Hyper_L, FcitxKey_Hyper_R}) {
+        const fcitx::Key bare(sym);
+        for (const auto mod : {fcitx::KeyState::Mod3, fcitx::KeyState::Mod4}) {
+            const fcitx::Key withState(sym, mod);
+            FCITX_ASSERT(withState.check(bare));
+            FCITX_ASSERT(withState.isReleaseOfModifier(bare));
+            FCITX_ASSERT(bare.isReleaseOfModifier(withState));
+            FCITX_ASSERT(withState.isReleaseOfModifier(withState));
+        }
+        const fcitx::Key chord(sym,
+                               {fcitx::KeyState::Ctrl, fcitx::KeyState::Mod3});
+        FCITX_ASSERT(!chord.check(bare));
+        FCITX_ASSERT(!chord.isReleaseOfModifier(bare));
+    }
+    FCITX_ASSERT(!fcitx::Key("Hyper+Hyper_R")
+                      .isReleaseOfModifier(fcitx::Key("Hyper_L")));
+    FCITX_ASSERT(!fcitx::Key("Hyper+Super_L").check(fcitx::Key("Hyper_L")));
+
     // Test complex parse
     auto keyList = fcitx::Key::keyListFromString(
         "CTRL_A Control+B Control+Alt+c Control+Alt+Shift+d "

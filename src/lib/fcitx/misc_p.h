@@ -264,8 +264,7 @@ static inline std::string stripLanguage(const std::string &lc) {
 }
 
 static inline bool isSingleModifier(const Key &key) {
-    return key.isModifier() && (key.states() == 0 ||
-                                key.states() == Key::keySymToStates(key.sym()));
+    return key.isModifier() && key.check(Key(key.sym()));
 }
 static inline bool isSingleKey(const Key &key) {
     return isSingleModifier(key) || !key.hasModifier();
