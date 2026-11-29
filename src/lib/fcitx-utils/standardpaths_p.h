@@ -16,7 +16,9 @@
 #include <filesystem>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
+#include <system_error>
 #include <tuple>
 #include <unordered_map>
 #include <utility>
@@ -117,7 +119,11 @@ public:
             fullPathOrig = dirPaths[0] / pathOrig;
         }
 
-        fullPathOrig = symlinkTarget(fullPathOrig);
+        const auto target = symlinkTarget(fullPathOrig);
+        if (!target) {
+            return {};
+        }
+        fullPathOrig = *target;
 
         std::filesystem::path fullPath = fullPathOrig;
         fullPath += "_XXXXXX";
@@ -156,29 +162,30 @@ private:
         }
     }
 
-    // Return the bottom symlink-ed path, otherwise, if error or not symlink
-    // file, return the original path.
-    static std::filesystem::path
-    symlinkTarget(const std::filesystem::path &path) {
-        int maxDepth = 128;
-        std::filesystem::path fullPath = path;
-        std::error_code ec;
-        while (--maxDepth && std::filesystem::is_symlink(fullPath, ec)) {
-            auto linked = std::filesystem::read_symlink(fullPath, ec);
-            if (!ec) {
-                if (linked.is_relative()) {
-                    fullPath = fullPath.parent_path() / linked;
-                } else {
-                    fullPath = linked;
-                }
-            } else {
+    static std::optional<std::filesystem::path>
+    symlinkTarget(std::filesystem::path path) {
+        constexpr unsigned maxLinks = 128;
+        for (unsigned links = 0;; ++links) {
+            std::error_code ec;
+            const auto status = std::filesystem::symlink_status(path, ec);
+            if (ec == std::errc::no_such_file_or_directory) {
                 return path;
             }
+            if (ec) {
+                return std::nullopt;
+            }
+            if (!std::filesystem::is_symlink(status)) {
+                return path;
+            }
+            if (links == maxLinks) {
+                return std::nullopt;
+            }
+            auto target = std::filesystem::read_symlink(path, ec);
+            if (ec) {
+                return std::nullopt;
+            }
+            path = path.parent_path() / target;
         }
-        if (maxDepth > 0) {
-            return fullPath;
-        }
-        return path;
     }
 
     StandardPathsOptions options_;

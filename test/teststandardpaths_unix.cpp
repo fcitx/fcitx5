@@ -6,8 +6,11 @@
  */
 
 #include <fcntl.h>
+#include <unistd.h>
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <set>
 #include <string>
 #include <vector>
@@ -156,7 +159,42 @@ void test_custom() {
         << path.directories(fcitx::StandardPathsType::Data);
 }
 
+void test_safe_save_symlinks() {
+    namespace fs = std::filesystem;
+    char pattern[] = "/tmp/fcitx-safe-save-XXXXXX";
+    FCITX_ASSERT(mkdtemp(pattern));
+    const fs::path dir(pattern);
+    StandardPaths paths("fcitx5", {}, StandardPathsOption::SkipBuiltInPath);
+    unsigned writes = 0;
+    auto save = [&](const fs::path &path) {
+        return paths.safeSave(StandardPathsType::Config, path, [&](int fd) {
+            ++writes;
+            return write(fd, "saved", 5) == 5;
+        });
+    };
+
+    fs::create_symlink("b", dir / "a");
+    fs::create_symlink("a", dir / "b");
+    FCITX_ASSERT(!save(dir / "a"));
+    FCITX_ASSERT(writes == 0);
+    FCITX_ASSERT(fs::read_symlink(dir / "a") == "b");
+    FCITX_ASSERT(fs::read_symlink(dir / "b") == "a");
+
+    fs::create_symlink("new/config", dir / "relative");
+    fs::create_symlink(dir / "relative", dir / "absolute");
+    FCITX_ASSERT(save(dir / "absolute"));
+    FCITX_ASSERT(writes == 1);
+    FCITX_ASSERT(fs::is_symlink(dir / "absolute"));
+    FCITX_ASSERT(fs::is_symlink(dir / "relative"));
+    std::ifstream input(dir / "new/config");
+    std::string content;
+    input >> content;
+    FCITX_ASSERT(content == "saved");
+    fs::remove_all(dir);
+}
+
 int main() {
+    test_safe_save_symlinks();
     test_basic();
     test_nouser();
     test_custom();
