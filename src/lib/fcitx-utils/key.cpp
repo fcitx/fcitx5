@@ -333,7 +333,22 @@ Key::Key(const char *keyString) : Key() {
     states_ = states;
 }
 
+// Some XKB layouts assign Hyper to Mod3, others to Mod4. Match the
+// standalone Mod3 form without discarding any other held modifiers.
+static bool matchesStandaloneMod3Hyper(const Key &a, const Key &b) {
+    if (a.sym() != b.sym() ||
+        (a.sym() != FcitxKey_Hyper_L && a.sym() != FcitxKey_Hyper_R)) {
+        return false;
+    }
+    return (a.states() == KeyState::Mod3 || b.states() == KeyState::Mod3) &&
+           (!a.states() || a.states() == KeyState::Mod3) &&
+           (!b.states() || b.states() == KeyState::Mod3);
+}
+
 bool Key::isReleaseOfModifier(const Key &key) const {
+    if (matchesStandaloneMod3Hyper(*this, key)) {
+        return true;
+    }
     if (!key.isModifier()) {
         return false;
     }
@@ -399,6 +414,9 @@ bool Key::check(const Key &key) const {
     }
 
     if (isModifier()) {
+        if (matchesStandaloneMod3Hyper(*this, key)) {
+            return true;
+        }
         Key keyAlt = *this;
         auto states = states_ & (~keySymToStates(sym_));
         keyAlt.states_ |= keySymToStates(sym_);
