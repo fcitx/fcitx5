@@ -968,14 +968,6 @@ Instance::Instance(int argc, char **argv) {
                     // Use mask from key if there is no global xkb state.
                     uint32_t mask =
                         keyStatesToXkbMask(keyEvent.origKey().states());
-                    // We just assume caps lock and num lock are lock mask to
-                    // exclude for all mods released, this should be good enough
-                    // for most of the case.
-                    if (KeyStates(mask)
-                            .unset(KeyState::CapsLock)
-                            .unset(KeyState::NumLock) == 0) {
-                        inputState->setModsAllReleased();
-                    }
                     KeyStates inferredLock(mask);
                     inferredLock &=
                         KeyStates{KeyState::CapsLock, KeyState::NumLock};
@@ -986,6 +978,19 @@ Instance::Instance(int argc, char **argv) {
                                     static_cast<uint32_t>(inferredLock);
                     } else {
                         depressed = mask;
+                    }
+                    // Like the global state branch, mark released only after
+                    // picking depressed, so the first released key takes the
+                    // client's mask. Otherwise a modifier that only came from
+                    // the mask (e.g. Control of the switching hotkey, pressed
+                    // before the custom state existed) is read back forever.
+                    // We just assume caps lock and num lock are lock mask to
+                    // exclude for all mods released, this should be good enough
+                    // for most of the case.
+                    if (KeyStates(mask)
+                            .unset(KeyState::CapsLock)
+                            .unset(KeyState::NumLock) == 0) {
+                        inputState->setModsAllReleased();
                     }
                     FCITX_KEYTRACE()
                         << "Update mask to customXkbState from key orig mask: "

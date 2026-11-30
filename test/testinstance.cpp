@@ -14,17 +14,20 @@
 #include <vector>
 #include "fcitx-utils/eventdispatcher.h"
 #include "fcitx-utils/key.h"
+#include "fcitx-utils/keysym.h"
 #include "fcitx-utils/log.h"
 #include "fcitx-utils/macros.h"
 #include "fcitx-utils/misc.h"
 #include "fcitx-utils/testing.h"
 #include "fcitx/addonmanager.h"
 #include "fcitx/event.h"
+#include "fcitx/inputcontextmanager.h"
 #include "fcitx/inputmethodgroup.h"
 #include "fcitx/inputmethodmanager.h"
 #include "fcitx/instance.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
+#include "testim_public.h"
 
 using namespace fcitx;
 
@@ -209,6 +212,64 @@ void testXkbStateMask(Instance &instance) {
     });
 }
 
+// A frontend without a global xkb state (e.g. ibus frontend under GNOME
+// Wayland) only reports modifiers through the key states. The modifier used by
+// the switching hotkey must not stay depressed in the custom xkb state.
+void testCustomXkbModifierReleaseWithoutGlobalState(Instance &instance) {
+    instance.eventDispatcher().schedule([&instance]() {
+        auto group = instance.inputMethodManager().currentGroup();
+        group.inputMethodList().clear();
+        group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
+        group.inputMethodList().push_back(
+            InputMethodGroupItem("testim").setLayout("fr"));
+        group.setDefaultLayout("us");
+        instance.inputMethodManager().setGroup(std::move(group));
+
+        std::vector<Key> imKeys;
+        auto *testim = instance.addonManager().addon("testim");
+        testim->call<ITestIM::setHandler>(
+            [&imKeys](const InputMethodEntry &, KeyEvent &keyEvent) {
+                if (!keyEvent.isRelease()) {
+                    imKeys.push_back(keyEvent.key());
+                }
+            });
+
+        auto *testfrontend = instance.addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance.inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        FCITX_ASSERT(instance.inputMethod(ic) == "keyboard-us");
+
+        // evdev keycodes + 8, symbols as translated by the "us" system layout.
+        constexpr int controlL = 37;
+        constexpr int space = 65;
+        constexpr int q = 24;
+        const KeyStates ctrl{KeyState::Ctrl};
+        auto send = [&](KeySym sym, KeyStates states, int code,
+                        bool isRelease) {
+            return testfrontend->call<ITestFrontend::sendKeyEvent>(
+                uuid, Key(sym, states, code), isRelease);
+        };
+
+        send(FcitxKey_Control_L, KeyStates(), controlL, false);
+        FCITX_ASSERT(send(FcitxKey_space, ctrl, space, false));
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim");
+        send(FcitxKey_space, ctrl, space, true);
+        send(FcitxKey_Control_L, ctrl, controlL, true);
+
+        // Q position on fr is "a", with no modifier left over.
+        imKeys.clear();
+        send(FcitxKey_q, KeyStates(), q, false);
+        send(FcitxKey_q, KeyStates(), q, true);
+        FCITX_ASSERT(imKeys.size() == 1) << imKeys.size();
+        FCITX_ASSERT(imKeys[0].check(Key(FcitxKey_a))) << imKeys[0].toString();
+
+        testim->call<ITestIM::setHandler>(nullptr);
+        testfrontend->call<ITestFrontend::destroyInputContext>(uuid);
+    });
+}
+
 } // namespace
 
 int main() {
@@ -232,6 +293,7 @@ int main() {
     testSetGroupDefaultInputMethod(instance);
     testModifierOnlyHotkey(instance);
     testXkbStateMask(instance);
+    testCustomXkbModifierReleaseWithoutGlobalState(instance);
     instance.eventDispatcher().schedule([&instance]() { instance.exit(); });
     instance.exec();
     return 0;
