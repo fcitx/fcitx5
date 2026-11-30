@@ -107,7 +107,7 @@ foreach(TESTCASE ${FCITX_CONFIG_TEST})
 endforeach()
 
 set(testinputcontext_LIBS Fcitx5::Module::TestFrontend Fcitx5::Module::TestIM)
-set(testinstance_LIBS Fcitx5::Module::TestFrontend)
+set(testinstance_LIBS Fcitx5::Module::TestFrontend Fcitx5::Module::TestIM)
 set(testtempmode_LIBS Fcitx5::Module::TestFrontend Fcitx5::Module::TestIM)
 
 set(FCITX_CORE_TEST
