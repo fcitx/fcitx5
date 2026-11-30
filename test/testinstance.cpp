@@ -12,6 +12,7 @@
 #include <tuple>
 #include <utility>
 #include <vector>
+#include "fcitx-config/rawconfig.h"
 #include "fcitx-utils/eventdispatcher.h"
 #include "fcitx-utils/key.h"
 #include "fcitx-utils/keysym.h"
@@ -25,6 +26,7 @@
 #include "fcitx/inputmethodgroup.h"
 #include "fcitx/inputmethodmanager.h"
 #include "fcitx/instance.h"
+#include "config.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
 #include "testim_public.h"
@@ -212,11 +214,20 @@ void testXkbStateMask(Instance &instance) {
     });
 }
 
+#ifdef ENABLE_KEYBOARD
 // A frontend without a global xkb state (e.g. ibus frontend under GNOME
 // Wayland) only reports modifiers through the key states. The modifier used by
 // the switching hotkey must not stay depressed in the custom xkb state.
 void testCustomXkbModifierReleaseWithoutGlobalState(Instance &instance) {
     instance.eventDispatcher().schedule([&instance]() {
+        // The default trigger key is platform dependent (Control+Shift_L on
+        // macOS); the regression needs a non-modifier key pressed with Control.
+        RawConfig savedConfig;
+        instance.globalConfig().save(savedConfig);
+        RawConfig triggerConfig;
+        triggerConfig.setValueByPath("Hotkey/TriggerKeys/0", "Control+space");
+        instance.globalConfig().load(triggerConfig, /*partial=*/true);
+
         auto group = instance.inputMethodManager().currentGroup();
         group.inputMethodList().clear();
         group.inputMethodList().push_back(InputMethodGroupItem("keyboard-us"));
@@ -267,8 +278,10 @@ void testCustomXkbModifierReleaseWithoutGlobalState(Instance &instance) {
 
         testim->call<ITestIM::setHandler>(nullptr);
         testfrontend->call<ITestFrontend::destroyInputContext>(uuid);
+        instance.globalConfig().load(savedConfig);
     });
 }
+#endif
 
 } // namespace
 
@@ -293,7 +306,9 @@ int main() {
     testSetGroupDefaultInputMethod(instance);
     testModifierOnlyHotkey(instance);
     testXkbStateMask(instance);
+#ifdef ENABLE_KEYBOARD
     testCustomXkbModifierReleaseWithoutGlobalState(instance);
+#endif
     instance.eventDispatcher().schedule([&instance]() { instance.exit(); });
     instance.exec();
     return 0;
