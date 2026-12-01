@@ -81,10 +81,11 @@ public:
     }
     void secondaryActivate(int /*unused*/, int /*unused*/) {}
     std::string keyboardIconName() const {
-        if (isKDE()) {
-            return "input-keyboard";
-        }
-        return "input-keyboard-symbolic";
+        // Use "fcitx" instead of "input-keyboard-symbolic": the latter is
+        // not guaranteed to exist in the icon theme, which makes the tray
+        // icon disappear in keyboard mode. The "fcitx" icon is shipped with
+        // fcitx5 itself, so it is always available.
+        return "fcitx";
     }
     std::string iconName() {
         std::string icon;
@@ -101,13 +102,11 @@ public:
     }
 
     std::string iconNamePropertyImpl() {
-        std::string label;
-        std::string icon;
-        if (auto *ic = parent_->menu()->lastRelevantIc()) {
-            label = parent_->instance()->inputMethodLabel(ic);
-            icon = parent_->instance()->inputMethodIcon(ic);
-        }
-        return preferTextIcon(label, icon) ? "" : iconName();
+        // Always return an icon name so SNI tray hosts can render it.
+        // preferTextIcon() is a classicui display preference and should
+        // not blank the IconName property; some SNI hosts render an empty
+        // IconName as nothing, hiding the tray icon entirely.
+        return iconName();
     }
 
     std::string label() { return ""; }
