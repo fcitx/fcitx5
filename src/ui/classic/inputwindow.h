@@ -8,8 +8,10 @@
 #define _FCITX_UI_CLASSIC_INPUTWINDOW_H_
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,6 +25,7 @@
 #include <yoga/YGConfig.h>
 #include <yoga/YGNode.h>
 #include <yoga/Yoga.h>
+#include "fcitx-utils/event.h"
 #include "fcitx-utils/macros.h"
 #include "fcitx-utils/misc.h"
 #include "fcitx-utils/rect.h"
@@ -162,7 +165,19 @@ protected:
     CandidateLayoutHint layoutHint_ = CandidateLayoutHint::NotSet;
     int hoverIndex_ = -1;
 
+    virtual void drawFrame(InputContext *ic, int width, int height) = 0;
+    virtual int minimumWidth(InputContext *) const { return 480; }
+
 private:
+    void resetSize();
+    void stabilizeSize(int &width, int &height);
+    int frameWidth(uint64_t time);
+    int targetWidth_ = 0;
+    int startWidth_ = 0;
+    int stableHeight_ = 0;
+    uint64_t startTime_ = 0;
+    std::unique_ptr<EventSourceTime> frameTimer_;
+
     std::pair<unsigned int, unsigned int> sizeHint();
 
     int menuCandidateIndex_ = -1;

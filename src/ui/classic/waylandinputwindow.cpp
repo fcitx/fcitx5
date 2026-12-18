@@ -264,12 +264,19 @@ void WaylandInputWindow::update(fcitx::InputContext *ic) {
         return;
     }
 
+    drawFrame(ic, width, height);
+    repaintIC_ = ic->watch();
+}
+
+void WaylandInputWindow::drawFrame(InputContext *, int width, int height) {
+    if (!panelSurface_ && !panelSurfaceV2_) {
+        return;
+    }
     if (width != window_->width() || height != window_->height()) {
         window_->resize(width, height);
         updateBlur();
     }
     repaint();
-    repaintIC_ = ic->watch();
 }
 
 void WaylandInputWindow::repaint() {
