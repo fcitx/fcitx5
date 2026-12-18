@@ -128,6 +128,9 @@ FCITX_CONFIGURATION(
     ClassicUIConfig,
     Option<bool> verticalCandidateList{this, "Vertical Candidate List",
                                        _("Vertical Candidate List"), false};
+    Option<bool> smoothCandidateWindow{this, "SmoothCandidateWindow",
+                                       _("Smooth Candidate Window Resizing"),
+                                       false};
     Option<bool> useWheelForPaging{
         this, "WheelForPaging", _("Use mouse wheel to go to prev or next page"),
         true};

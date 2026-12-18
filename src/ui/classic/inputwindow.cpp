@@ -346,11 +346,16 @@ void InputWindow::setTextToLayout(
 }
 
 std::pair<int, int> InputWindow::update(InputContext *inputContext) {
+    if (targetWidth_ && (!inputContext || inputContext_.get() != inputContext ||
+                         !*parent_->config().smoothCandidateWindow)) {
+        resetSize();
+    }
     hoverIndex_ = -1;
     menuCandidateIndex_ = -1;
     if ((parent_->suspended() &&
          parent_->instance()->currentUI() != "kimpanel") ||
         !inputContext) {
+        resetSize();
         visible_ = false;
         return {0, 0};
     }
@@ -474,7 +479,69 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
             visible_ = false;
         }
     }
+    if (*parent_->config().smoothCandidateWindow) {
+        const bool horizontal =
+            layoutHint_ == CandidateLayoutHint::Horizontal ||
+            (layoutHint_ != CandidateLayoutHint::Vertical &&
+             !*parent_->config().verticalCandidateList);
+        if (visible_ && horizontal &&
+            (nCandidates_ || !preedit.empty() ||
+             !inputPanel.clientPreedit().empty())) {
+            stabilizeSize(width, height);
+        } else {
+            resetSize();
+        }
+    }
     return {width, height};
+}
+
+void InputWindow::resetSize() {
+    targetWidth_ = startWidth_ = stableHeight_ = 0;
+    if (frameTimer_) {
+        frameTimer_->setEnabled(false);
+    }
+}
+
+// Keep the widest row until the composition ends. Only animate the edge,
+// using the already laid out candidates so key handling never waits on a frame.
+void InputWindow::stabilizeSize(int &width, int &height) {
+    const auto time = now(CLOCK_MONOTONIC);
+    stableHeight_ = height = std::max(height, stableHeight_);
+    if (!targetWidth_) {
+        targetWidth_ = startWidth_ =
+            std::max(width, minimumWidth(inputContext_.get()));
+    } else if (width > targetWidth_) {
+        startWidth_ = frameWidth(time);
+        startTime_ = time;
+        targetWidth_ = width;
+        if (!frameTimer_) {
+            frameTimer_ = parent_->instance()->eventLoop().addTimeEvent(
+                CLOCK_MONOTONIC, 0, 500, [this](EventSourceTime *, uint64_t) {
+                    auto *ic = inputContext_.get();
+                    if (visible_ && ic && ic->hasFocus() && targetWidth_ &&
+                        *parent_->config().smoothCandidateWindow) {
+                        drawFrame(ic, frameWidth(now(CLOCK_MONOTONIC)),
+                                  stableHeight_);
+                    } else {
+                        resetSize();
+                    }
+                    return true;
+                });
+        }
+    }
+    width = frameWidth(time);
+}
+
+int InputWindow::frameWidth(uint64_t time) {
+    constexpr uint64_t duration = 80000;
+    const auto elapsed = time - startTime_;
+    if (startWidth_ == targetWidth_ || elapsed >= duration) {
+        return targetWidth_;
+    }
+    frameTimer_->setTime(time + std::min<uint64_t>(12000, duration - elapsed));
+    frameTimer_->setOneShot();
+    const double t = 1.0 - double(elapsed) / duration;
+    return targetWidth_ - std::lround((targetWidth_ - startWidth_) * t * t * t);
 }
 
 std::pair<unsigned int, unsigned int> InputWindow::sizeHint() {
@@ -708,9 +775,13 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
                         next.height();
                 break;
             }
-            nextRegion_.setPosition(absolute<YGNodeLayoutGetLeft>(buttonNode_) +
-                                        prev.width(),
-                                    nextY);
+            // Move page controls and their hit regions together.
+            int buttonLeft = absolute<YGNodeLayoutGetLeft>(buttonNode_);
+            if (targetWidth_) {
+                const int naturalWidth = YGNodeLayoutGetWidth(rootNode_.get());
+                buttonLeft += std::max(0, int(width) - naturalWidth);
+            }
+            nextRegion_.setPosition(buttonLeft + prev.width(), nextY);
             nextRegion_.setSize(next.width(), next.height());
             cairo_translate(cr, nextRegion_.left(), nextRegion_.top());
 
@@ -724,8 +795,7 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
             theme.paint(cr, *theme.inputPanel->next, alpha);
             cairo_restore(cr);
             cairo_save(cr);
-            prevRegion_.setPosition(absolute<YGNodeLayoutGetLeft>(buttonNode_),
-                                    prevY);
+            prevRegion_.setPosition(buttonLeft, prevY);
             prevRegion_.setSize(prev.width(), prev.height());
             cairo_translate(cr, prevRegion_.left(), prevRegion_.top());
             shrink(prevRegion_, *theme.inputPanel->prev->clickMargin);

@@ -42,6 +42,7 @@ protected:
     bool setMenuCandidateIndex(int index) override;
 
 private:
+    void drawFrame(InputContext *ic, int width, int height) override;
     bool showCandidateMenu(size_t candidateIndex, const Rect &anchor);
     void clearCandidateMenu();
     void updateBlur();
