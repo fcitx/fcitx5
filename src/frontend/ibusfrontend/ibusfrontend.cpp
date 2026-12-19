@@ -654,10 +654,12 @@ private:
     void setContentType(uint32_t purpose, uint32_t hints) {
 
         static const CapabilityFlags purpose_related_capability = {
-            CapabilityFlag::Alpha,   CapabilityFlag::Digit,
-            CapabilityFlag::Number,  CapabilityFlag::Dialable,
-            CapabilityFlag::Url,     CapabilityFlag::Email,
-            CapabilityFlag::Password};
+            CapabilityFlag::Alpha,    CapabilityFlag::Digit,
+            CapabilityFlag::Number,   CapabilityFlag::Dialable,
+            CapabilityFlag::Url,      CapabilityFlag::Email,
+            CapabilityFlag::Name,     CapabilityFlag::Password,
+            CapabilityFlag::Terminal, CapabilityFlag::Date,
+            CapabilityFlag::Time};
 
         static const CapabilityFlags hints_related_capability = {
             CapabilityFlag::SpellCheck,
@@ -667,19 +669,25 @@ private:
             CapabilityFlag::Uppercase,
             CapabilityFlag::UppercaseWords,
             CapabilityFlag::UppwercaseSentences,
-            CapabilityFlag::NoOnScreenKeyboard};
+            CapabilityFlag::NoOnScreenKeyboard,
+            CapabilityFlag::Sensitive,
+            CapabilityFlag::Multiline};
 
         enum {
-            GTK_INPUT_PURPOSE_FREE_FORM,
-            GTK_INPUT_PURPOSE_ALPHA,
-            GTK_INPUT_PURPOSE_DIGITS,
-            GTK_INPUT_PURPOSE_NUMBER,
-            GTK_INPUT_PURPOSE_PHONE,
-            GTK_INPUT_PURPOSE_URL,
-            GTK_INPUT_PURPOSE_EMAIL,
-            GTK_INPUT_PURPOSE_NAME,
-            GTK_INPUT_PURPOSE_PASSWORD,
-            GTK_INPUT_PURPOSE_PIN
+            IBUS_INPUT_PURPOSE_FREE_FORM,
+            IBUS_INPUT_PURPOSE_ALPHA,
+            IBUS_INPUT_PURPOSE_DIGITS,
+            IBUS_INPUT_PURPOSE_NUMBER,
+            IBUS_INPUT_PURPOSE_PHONE,
+            IBUS_INPUT_PURPOSE_URL,
+            IBUS_INPUT_PURPOSE_EMAIL,
+            IBUS_INPUT_PURPOSE_NAME,
+            IBUS_INPUT_PURPOSE_PASSWORD,
+            IBUS_INPUT_PURPOSE_PIN,
+            IBUS_INPUT_PURPOSE_TERMINAL,
+            IBUS_INPUT_PURPOSE_DATE,
+            IBUS_INPUT_PURPOSE_TIME,
+            IBUS_INPUT_PURPOSE_DATETIME
         };
 
         auto flag = capabilityFlags()
@@ -692,35 +700,45 @@ private:
         break;
 
         switch (purpose) {
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_ALPHA, CapabilityFlag::Alpha)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_DIGITS, CapabilityFlag::Digit);
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_NUMBER, CapabilityFlag::Number)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_PHONE, CapabilityFlag::Dialable)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_URL, CapabilityFlag::Url)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_EMAIL, CapabilityFlag::Email)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_NAME, CapabilityFlag::Name)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_PASSWORD, CapabilityFlag::Password)
-            CASE_PURPOSE(GTK_INPUT_PURPOSE_PIN,
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_ALPHA, CapabilityFlag::Alpha)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_DIGITS, CapabilityFlag::Digit);
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_NUMBER, CapabilityFlag::Number)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_PHONE, CapabilityFlag::Dialable)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_URL, CapabilityFlag::Url)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_EMAIL, CapabilityFlag::Email)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_NAME, CapabilityFlag::Name)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_PASSWORD, CapabilityFlag::Password)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_PIN,
                          (CapabilityFlags{CapabilityFlag::Password,
                                           CapabilityFlag::Digit}))
-        case GTK_INPUT_PURPOSE_FREE_FORM:
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_TERMINAL, CapabilityFlag::Terminal)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_DATE, CapabilityFlag::Date)
+            CASE_PURPOSE(IBUS_INPUT_PURPOSE_TIME, CapabilityFlag::Time)
+            CASE_PURPOSE(
+                IBUS_INPUT_PURPOSE_DATETIME,
+                (CapabilityFlags{CapabilityFlag::Date, CapabilityFlag::Time}))
+        case IBUS_INPUT_PURPOSE_FREE_FORM:
         default:
             break;
         }
 
         enum {
-            GTK_INPUT_HINT_NONE = 0,
-            GTK_INPUT_HINT_SPELLCHECK = 1 << 0,
-            GTK_INPUT_HINT_NO_SPELLCHECK = 1 << 1,
-            GTK_INPUT_HINT_WORD_COMPLETION = 1 << 2,
-            GTK_INPUT_HINT_LOWERCASE = 1 << 3,
-            GTK_INPUT_HINT_UPPERCASE_CHARS = 1 << 4,
-            GTK_INPUT_HINT_UPPERCASE_WORDS = 1 << 5,
-            GTK_INPUT_HINT_UPPERCASE_SENTENCES = 1 << 6,
-            GTK_INPUT_HINT_INHIBIT_OSK = 1 << 7,
-            GTK_INPUT_HINT_VERTICAL_WRITING = 1 << 8,
-            GTK_INPUT_HINT_EMOJI = 1 << 9,
-            GTK_INPUT_HINT_NO_EMOJI = 1 << 10
+            IBUS_INPUT_HINT_NONE = 0,
+            IBUS_INPUT_HINT_SPELLCHECK = 1 << 0,
+            IBUS_INPUT_HINT_NO_SPELLCHECK = 1 << 1,
+            IBUS_INPUT_HINT_WORD_COMPLETION = 1 << 2,
+            IBUS_INPUT_HINT_LOWERCASE = 1 << 3,
+            IBUS_INPUT_HINT_UPPERCASE_CHARS = 1 << 4,
+            IBUS_INPUT_HINT_UPPERCASE_WORDS = 1 << 5,
+            IBUS_INPUT_HINT_UPPERCASE_SENTENCES = 1 << 6,
+            IBUS_INPUT_HINT_INHIBIT_OSK = 1 << 7,
+            IBUS_INPUT_HINT_VERTICAL_WRITING = 1 << 8,
+            IBUS_INPUT_HINT_EMOJI = 1 << 9,
+            IBUS_INPUT_HINT_NO_EMOJI = 1 << 10,
+            IBUS_INPUT_HINT_PRIVATE = 1 << 11,
+            IBUS_INPUT_HINT_HIDDEN_TEXT = 1 << 12,
+            IBUS_INPUT_HINT_LATIN = 1 << 13,
+            IBUS_INPUT_HINT_MULTILINE = 1 << 14
         };
 
 #define CHECK_HINTS(_HINTS, _CAPABILITY)                                       \
@@ -728,21 +746,26 @@ private:
         flag |= (_CAPABILITY);                                                 \
     }
 
-        CHECK_HINTS(GTK_INPUT_HINT_SPELLCHECK,
+        CHECK_HINTS(IBUS_INPUT_HINT_SPELLCHECK,
                     fcitx::CapabilityFlag::SpellCheck)
-        CHECK_HINTS(GTK_INPUT_HINT_NO_SPELLCHECK,
+        CHECK_HINTS(IBUS_INPUT_HINT_NO_SPELLCHECK,
                     fcitx::CapabilityFlag::NoSpellCheck);
-        CHECK_HINTS(GTK_INPUT_HINT_WORD_COMPLETION,
+        CHECK_HINTS(IBUS_INPUT_HINT_WORD_COMPLETION,
                     fcitx::CapabilityFlag::WordCompletion)
-        CHECK_HINTS(GTK_INPUT_HINT_LOWERCASE, fcitx::CapabilityFlag::Lowercase)
-        CHECK_HINTS(GTK_INPUT_HINT_UPPERCASE_CHARS,
+        CHECK_HINTS(IBUS_INPUT_HINT_LOWERCASE, fcitx::CapabilityFlag::Lowercase)
+        CHECK_HINTS(IBUS_INPUT_HINT_UPPERCASE_CHARS,
                     fcitx::CapabilityFlag::Uppercase)
-        CHECK_HINTS(GTK_INPUT_HINT_UPPERCASE_WORDS,
+        CHECK_HINTS(IBUS_INPUT_HINT_UPPERCASE_WORDS,
                     fcitx::CapabilityFlag::UppercaseWords)
-        CHECK_HINTS(GTK_INPUT_HINT_UPPERCASE_SENTENCES,
+        CHECK_HINTS(IBUS_INPUT_HINT_UPPERCASE_SENTENCES,
                     fcitx::CapabilityFlag::UppwercaseSentences)
-        CHECK_HINTS(GTK_INPUT_HINT_INHIBIT_OSK,
+        CHECK_HINTS(IBUS_INPUT_HINT_INHIBIT_OSK,
                     fcitx::CapabilityFlag::NoOnScreenKeyboard)
+        CHECK_HINTS(IBUS_INPUT_HINT_PRIVATE, fcitx::CapabilityFlag::Sensitive)
+        CHECK_HINTS(IBUS_INPUT_HINT_HIDDEN_TEXT,
+                    fcitx::CapabilityFlag::Password)
+        CHECK_HINTS(IBUS_INPUT_HINT_LATIN, fcitx::CapabilityFlag::Alpha)
+        CHECK_HINTS(IBUS_INPUT_HINT_MULTILINE, fcitx::CapabilityFlag::Multiline)
         setCapabilityFlagsWrapper(flag);
     }
     FCITX_OBJECT_VTABLE_WRITABLE_PROPERTY(
