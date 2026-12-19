@@ -33,10 +33,9 @@ bool SpellCustom::loadDict(const std::string &language) {
         return true;
     }
 
-    auto *dict = SpellCustomDict::requestDict(language);
-    if (dict) {
+    if (auto dict = SpellCustomDict::requestDict(language)) {
         language_ = language;
-        dict_.reset(dict);
+        dict_ = std::move(dict);
         return true;
     }
 

@@ -13,73 +13,21 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <exception>
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 #include <format>
+#include <ranges>
+#include "fcitx-utils/charutils.h"
 #include "fcitx-utils/cutf8.h"
 #include "fcitx-utils/endian_p.h"
 #include "fcitx-utils/fs.h"
 #include "fcitx-utils/standardpaths.h"
 #include "fcitx-utils/stringutils.h"
-
-#define case_a_z                                                               \
-    case 'a':                                                                  \
-    case 'b':                                                                  \
-    case 'c':                                                                  \
-    case 'd':                                                                  \
-    case 'e':                                                                  \
-    case 'f':                                                                  \
-    case 'g':                                                                  \
-    case 'h':                                                                  \
-    case 'i':                                                                  \
-    case 'j':                                                                  \
-    case 'k':                                                                  \
-    case 'l':                                                                  \
-    case 'm':                                                                  \
-    case 'n':                                                                  \
-    case 'o':                                                                  \
-    case 'p':                                                                  \
-    case 'q':                                                                  \
-    case 'r':                                                                  \
-    case 's':                                                                  \
-    case 't':                                                                  \
-    case 'u':                                                                  \
-    case 'v':                                                                  \
-    case 'w':                                                                  \
-    case 'x':                                                                  \
-    case 'y':                                                                  \
-    case 'z'
-
-#define case_A_Z                                                               \
-    case 'A':                                                                  \
-    case 'B':                                                                  \
-    case 'C':                                                                  \
-    case 'D':                                                                  \
-    case 'E':                                                                  \
-    case 'F':                                                                  \
-    case 'G':                                                                  \
-    case 'H':                                                                  \
-    case 'I':                                                                  \
-    case 'J':                                                                  \
-    case 'K':                                                                  \
-    case 'L':                                                                  \
-    case 'M':                                                                  \
-    case 'N':                                                                  \
-    case 'O':                                                                  \
-    case 'P':                                                                  \
-    case 'Q':                                                                  \
-    case 'R':                                                                  \
-    case 'S':                                                                  \
-    case 'T':                                                                  \
-    case 'U':                                                                  \
-    case 'V':                                                                  \
-    case 'W':                                                                  \
-    case 'X':                                                                  \
-    case 'Y':                                                                  \
-    case 'Z'
 
 #define DICT_BIN_MAGIC "FSCD0000"
 
@@ -87,147 +35,87 @@ namespace fcitx {
 
 namespace {
 
-bool checkLang(const std::string &full_lang, const std::string &lang) {
-    if (full_lang.empty() || lang.empty()) {
-        return false;
+std::string resolveDictLang(const std::string &lang) {
+    if (lang.empty()) {
+        return {};
     }
-    if (!full_lang.starts_with(lang)) {
-        return false;
+    auto exists = [](const std::string &candidate) {
+        return !StandardPaths::global()
+                    .locate(StandardPathsType::PkgData,
+                            std::format("spell/{}_dict.fscd", candidate),
+                            StandardPathsMode::System)
+                    .empty();
+    };
+    if (exists(lang)) {
+        return lang;
     }
-    switch (full_lang[lang.size()]) {
-    case '\0':
-    case '_':
-        return true;
-    default:
-        break;
+    if (auto pos = lang.find('_'); pos != std::string::npos && pos > 0) {
+        auto base = lang.substr(0, pos);
+        if (exists(base)) {
+            return base;
+        }
     }
-    return false;
+    return {};
 }
 
 inline uint32_t load_le32(const void *p) { return le32toh(*(uint32_t *)p); }
 
-bool isFirstCapital(const std::string &str) {
-    if (str.empty()) {
-        return false;
-    }
-    auto iter = str.begin();
-    switch (*iter) {
-    case_A_Z:
-        break;
-    default:
-        return false;
-    }
-    ++iter;
-    for (; iter != str.end(); iter++) {
-        switch (*iter) {
-        case_A_Z:
-            return false;
-        default:
-            continue;
-        }
-    }
-    return true;
+inline bool wordCompare(unsigned int c1, unsigned int c2) {
+    auto lowerAscii = [](unsigned int c) {
+        return (c >= 'A' && c <= 'Z') ? (c + ('a' - 'A')) : c;
+    };
+    return lowerAscii(c1) == lowerAscii(c2);
 }
 
-bool isAllCapital(const std::string &str) {
-    if (str.empty()) {
-        return false;
-    }
-    for (char iter : str) {
-        switch (iter) {
-        case_a_z:
-            return false;
-        default:
-            continue;
-        }
-    }
-    return true;
-}
-
-enum {
-    CUSTOM_DEFAULT,
-    CUSTOM_FIRST_CAPITAL,
-    CUSTOM_ALL_CAPITAL,
+enum class WordCase {
+    Default,
+    FirstCapital,
+    AllCapital,
 };
 
-void toUpperString(std::string &str) {
-    if (str.empty()) {
-        return;
+bool isFirstCapital(std::string_view str) {
+    return !str.empty() && charutils::isupper(str[0]) &&
+           std::ranges::none_of(str | std::views::drop(1), charutils::isupper);
+}
+
+bool isAllCapital(std::string_view str) {
+    return !str.empty() && std::ranges::none_of(str, charutils::islower);
+}
+
+WordCase detectWordCase(std::string_view str) {
+    if (isFirstCapital(str)) {
+        return WordCase::FirstCapital;
     }
-    for (char &iter : str) {
-        switch (iter) {
-        case_a_z:
-            iter += 'A' - 'a';
-            break;
-        default:
-            break;
+    if (isAllCapital(str)) {
+        return WordCase::AllCapital;
+    }
+    return WordCase::Default;
+}
+
+void applyWordCase(std::vector<std::string> &hints, WordCase wordCase) {
+    switch (wordCase) {
+    case WordCase::AllCapital:
+        for (auto &hint : hints) {
+            for (char &c : hint) {
+                c = charutils::toupper(c);
+            }
         }
+        break;
+    case WordCase::FirstCapital:
+        for (auto &hint : hints) {
+            if (!hint.empty()) {
+                hint[0] = charutils::toupper(hint[0]);
+            }
+        }
+        break;
+    case WordCase::Default:
+        break;
     }
 }
 
 } // namespace
 
-class SpellCustomDictEn : public SpellCustomDict {
-public:
-    SpellCustomDictEn() {
-        delim_ = " _-,./?!%";
-        loadDict("en");
-    }
-
-    bool wordCompare(unsigned int c1, unsigned int c2) override {
-        switch (c1) {
-        case_A_Z:
-            c1 += 'a' - 'A';
-            break;
-        case_a_z:
-            break;
-        default:
-            return c1 == c2;
-        }
-        switch (c2) {
-        case_A_Z:
-            c2 += 'a' - 'A';
-            break;
-        default:
-            break;
-        }
-        return c1 == c2;
-    }
-    int wordCheck(const std::string &str) override {
-        if (isFirstCapital(str)) {
-            return CUSTOM_FIRST_CAPITAL;
-        }
-        if (isAllCapital(str)) {
-            return CUSTOM_ALL_CAPITAL;
-        }
-        return CUSTOM_DEFAULT;
-    }
-
-    void hintComplete(std::vector<std::string> &hints, int type) override {
-        switch (type) {
-        case CUSTOM_ALL_CAPITAL:
-            for (auto &hint : hints) {
-                toUpperString(hint);
-            }
-            break;
-        case CUSTOM_FIRST_CAPITAL:
-            for (auto &hint : hints) {
-                if (hint.empty()) {
-                    continue;
-                }
-                switch (hint[0]) {
-                case_a_z:
-                    hint[0] += 'A' - 'a';
-                    break;
-                default:
-                    break;
-                }
-            }
-        default:
-            break;
-        }
-    }
-};
+SpellCustomDict::SpellCustomDict(const std::string &lang) { loadDict(lang); }
 
 void SpellCustomDict::loadDict(const std::string &lang) {
     auto fd = StandardPaths::global().open(
@@ -285,19 +173,21 @@ void SpellCustomDict::loadDict(const std::string &lang) {
     throw std::runtime_error("failed to read dict file");
 }
 
-SpellCustomDict *SpellCustomDict::requestDict(const std::string &lang) {
-    if (checkLang(lang, "en")) {
-        return new SpellCustomDictEn;
+std::unique_ptr<SpellCustomDict>
+SpellCustomDict::requestDict(const std::string &lang) {
+    auto resolved = resolveDictLang(lang);
+    if (resolved.empty()) {
+        return nullptr;
     }
-    return nullptr;
+    try {
+        return std::make_unique<SpellCustomDict>(resolved);
+    } catch (const std::exception &) {
+        return nullptr;
+    }
 }
 
 bool SpellCustomDict::checkDict(const std::string &lang) {
-    return !StandardPaths::global()
-                .locate(StandardPathsType::PkgData,
-                        std::format("spell/{}_dict.fscd", lang),
-                        StandardPathsMode::System)
-                .empty();
+    return !resolveDictLang(lang).empty();
 }
 
 int SpellCustomDict::getDistance(const char *word, int utf8Len,
@@ -306,20 +196,6 @@ int SpellCustomDict::getDistance(const char *word, int utf8Len,
 #define INSERT_WEIGHT 3
 #define REMOVE_WEIGHT 3
 #define END_WEIGHT 1
-    /*
-     * three kinds of error, replace, insert and remove
-     * replace means apple vs aplle
-     * insert means apple vs applee
-     * remove means apple vs aple
-     *
-     * each error need to follow a correct match.
-     *
-     * number of "remove error" should be no more than "maxremove"
-     * while maxremove equals to (length - 2) / 3
-     *
-     * and the total error number should be no more than "maxdiff"
-     * while maxdiff equales to length / 3.
-     */
     int replace = 0;
     int insert = 0;
     int remove = 0;
@@ -336,10 +212,6 @@ int SpellCustomDict::getDistance(const char *word, int utf8Len,
     dict = fcitx_utf8_get_char(dict, &cur_dict_c);
     while ((diff = replace + insert + remove) <= maxdiff &&
            remove <= maxremove) {
-        /*
-         * cur_word_c and cur_dict_c are the current characters
-         * and dict and word are pointing to the next one.
-         */
         if (!cur_word_c) {
             return ((replace * REPLACE_WEIGHT + insert * INSERT_WEIGHT +
                      remove * REMOVE_WEIGHT) +
@@ -363,7 +235,7 @@ int SpellCustomDict::getDistance(const char *word, int utf8Len,
             return -1;
         }
         dict = fcitx_utf8_get_char(dict, &next_dict_c);
-        if (cur_word_c == cur_dict_c || (wordCompare(cur_word_c, cur_dict_c))) {
+        if (cur_word_c == cur_dict_c || wordCompare(cur_word_c, cur_dict_c)) {
             cur_word_c = next_word_c;
             cur_dict_c = next_dict_c;
             continue;
@@ -405,7 +277,7 @@ int SpellCustomDict::getDistance(const char *word, int utf8Len,
 }
 
 std::vector<std::pair<std::string, std::string>>
-SpellCustomDict::hint(const std::string &str, size_t limit) {
+SpellCustomDict::hint(const std::string &str, size_t limit) const {
     const char *word = str.c_str();
     const char *real_word = word;
     std::vector<std::string> result;
@@ -422,7 +294,7 @@ SpellCustomDict::hint(const std::string &str, size_t limit) {
 
     std::string_view prefix(word);
     prefix = prefix.substr(0, real_word - word);
-    auto word_type = wordCheck(real_word);
+    const auto wordCase = detectWordCase(real_word);
     int word_len = fcitx_utf8_strlen(real_word);
     auto compare = [](const std::pair<const char *, int> &lhs,
                       const std::pair<const char *, int> &rhs) {
@@ -440,14 +312,13 @@ SpellCustomDict::hint(const std::string &str, size_t limit) {
         }
     }
 
-    // Or sort heap?..
     std::ranges::sort(tops, compare);
 
     result.reserve(tops.size());
     for (auto &top : tops) {
-        result.emplace_back(std::move(top.first));
+        result.emplace_back(top.first);
     }
-    hintComplete(result, word_type);
+    applyWordCase(result, wordCase);
 
     std::vector<std::pair<std::string, std::string>> finalResult;
     finalResult.reserve(result.size());
