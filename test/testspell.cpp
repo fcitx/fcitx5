@@ -234,9 +234,9 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         auto resAlgoritm = hintCustom("algoritm");
         FCITX_ASSERT(!resAlgoritm.empty() && resAlgoritm[0] == "algorithm");
 
-        // Apostrophe-free contraction matching.
+        // Apostrophe-free contraction matching and intrinsic capitalization.
         auto resIm = hintCustom("im");
-        FCITX_ASSERT(!resIm.empty() && resIm[0] == "i'm");
+        FCITX_ASSERT(!resIm.empty() && resIm[0] == "I'm");
 
         auto resImCap = hintCustom("Im");
         FCITX_ASSERT(!resImCap.empty() && resImCap[0] == "I'm");
@@ -245,10 +245,83 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         FCITX_ASSERT(!resImUpper.empty() && resImUpper[0] == "I'M");
 
         auto resIApos = hintCustom("i'");
-        FCITX_ASSERT(!resIApos.empty() && resIApos[0] == "i'm");
+        FCITX_ASSERT(!resIApos.empty() && resIApos[0] == "I'm");
 
         auto resIve = hintCustom("ive");
-        FCITX_ASSERT(!resIve.empty() && resIve[0] == "i've");
+        FCITX_ASSERT(!resIve.empty() && resIve[0] == "I've");
+
+        auto resOhare = hintCustom("ohare");
+        FCITX_ASSERT(!resOhare.empty() && resOhare[0] == "O'Hare");
+
+        // Dual-case month entries and deduplication on capitalized input.
+        auto resMay = hintCustom("may");
+        FCITX_ASSERT(resMay.size() >= 2 && resMay[0] == "may" &&
+                     resMay[1] == "May");
+
+        auto resMayCap = hintCustom("May");
+        FCITX_ASSERT(!resMayCap.empty() && resMayCap[0] == "May");
+        FCITX_ASSERT(std::ranges::count(resMayCap, "May") == 1);
+
+        auto resMayCapLimit = hintCustom("May", 2);
+        FCITX_ASSERT(resMayCapLimit.size() == 2 && resMayCapLimit[0] == "May" &&
+                     resMayCapLimit[1] != "May");
+
+        auto resEnglish = hintCustom("english");
+        FCITX_ASSERT(!resEnglish.empty() && resEnglish[0] == "English");
+
+        auto resGoog = hintCustom("goog");
+        FCITX_ASSERT(!resGoog.empty() && resGoog[0] == "Google");
+
+        auto resGoogle = hintCustom("google");
+        FCITX_ASSERT(!resGoogle.empty() && resGoogle[0] == "Google");
+
+        auto resIph = hintCustom("iph");
+        FCITX_ASSERT(!resIph.empty() && resIph[0] == "iPhone");
+
+        auto resIphone = hintCustom("iphone");
+        FCITX_ASSERT(!resIphone.empty() && resIphone[0] == "iPhone");
+
+        auto resIphoneCap = hintCustom("Iphone");
+        FCITX_ASSERT(!resIphoneCap.empty() && resIphoneCap[0] == "iPhone");
+
+        auto resYoutu = hintCustom("youtu");
+        FCITX_ASSERT(!resYoutu.empty() && resYoutu[0] == "YouTube");
+
+        auto resGithub = hintCustom("github");
+        FCITX_ASSERT(!resGithub.empty() && resGithub[0] == "GitHub");
+
+        auto resGith = hintCustom("gith");
+        FCITX_ASSERT(!resGith.empty() && resGith[0] == "GitHub");
+
+        auto resGit = hintCustom("git");
+        FCITX_ASSERT(!resGit.empty() && resGit[0] == "git");
+
+        auto resApp = hintCustom("app");
+        FCITX_ASSERT(!resApp.empty() && resApp[0] == "app");
+
+        auto resCpu = hintCustom("cpu");
+        FCITX_ASSERT(!resCpu.empty() && resCpu[0] == "CPU");
+
+        auto resPc = hintCustom("pc");
+        FCITX_ASSERT(!resPc.empty() && resPc[0] == "PC");
+
+        auto resTv = hintCustom("tv");
+        FCITX_ASSERT(!resTv.empty() && resTv[0] == "TV");
+
+        auto resEma = hintCustom("ema");
+        FCITX_ASSERT(!resEma.empty() && resEma[0] == "email");
+
+        auto resNa = hintCustom("na");
+        FCITX_ASSERT(!resNa.empty() && resNa[0] == "name");
+
+        auto resLos = hintCustom("los");
+        FCITX_ASSERT(!resLos.empty() && resLos[0] == "lost");
+
+        auto resJan = hintCustom("jan");
+        FCITX_ASSERT(!resJan.empty() && resJan[0] == "January");
+
+        auto resOk = hintCustom("ok");
+        FCITX_ASSERT(!resOk.empty() && resOk[0] == "ok");
 
         auto resDont = hintCustom("dont");
         FCITX_ASSERT(!resDont.empty() && resDont[0] == "don't");
@@ -261,6 +334,21 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
 
         auto resYoure = hintCustom("youre");
         FCITX_ASSERT(!resYoure.empty() && resYoure[0] == "you're");
+
+        auto resThats = hintCustom("thats");
+        FCITX_ASSERT(!resThats.empty() && resThats[0] == "that's");
+
+        auto resTheyre = hintCustom("theyre");
+        FCITX_ASSERT(!resTheyre.empty() && resTheyre[0] == "they're");
+
+        auto resWhats = hintCustom("whats");
+        FCITX_ASSERT(!resWhats.empty() && resWhats[0] == "what's");
+
+        auto resWasnt = hintCustom("wasnt");
+        FCITX_ASSERT(!resWasnt.empty() && resWasnt[0] == "wasn't");
+
+        auto resWheres = hintCustom("wheres");
+        FCITX_ASSERT(!resWheres.empty() && resWheres[0] == "where's");
 
         auto resIts = hintCustom("its");
         FCITX_ASSERT(resIts.size() >= 2 && resIts[0] == "its" &&
