@@ -6,9 +6,13 @@
  */
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <vector>
 #include <span>
+#include "fcitx-utils/charutils.h"
 #include "fcitx-utils/eventdispatcher.h"
 #include "fcitx-utils/key.h"
 #include "fcitx-utils/keysym.h"
@@ -23,6 +27,7 @@
 #include "fcitx/inputmethodmanager.h"
 #include "fcitx/instance.h"
 #include "radixtrie.h"
+#include "spell_public.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
 
@@ -174,6 +179,103 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
     dispatcher->schedule([instance]() {
         auto *spell = instance->addonManager().addon("spell", true);
         FCITX_ASSERT(spell);
+
+        auto hintCustom = [spell](const std::string &word, size_t limit = 8) {
+            return spell->call<ISpell::hintWithProvider>(
+                "en", SpellProvider::Custom, word, limit);
+        };
+
+        // Empty limit, empty input, and over-long input.
+        FCITX_ASSERT(hintCustom("the", 0).empty());
+        FCITX_ASSERT(hintCustom("").empty());
+        FCITX_ASSERT(hintCustom(std::string(200, 'a')).empty());
+
+        // Exact match ranks first and prefix completion uses word frequency.
+        auto resThe = hintCustom("the");
+        FCITX_ASSERT(!resThe.empty() && resThe[0] == "the");
+
+        auto resTh = hintCustom("th");
+        FCITX_ASSERT(!resTh.empty() && resTh[0] == "the");
+        FCITX_ASSERT(std::ranges::find(resTh, "that") != resTh.end());
+
+        auto resAp = hintCustom("ap");
+        FCITX_ASSERT(!resAp.empty());
+        for (const auto &item : resAp) {
+            FCITX_ASSERT(item.size() >= 2 &&
+                         charutils::tolower(item[0]) == 'a' &&
+                         charutils::tolower(item[1]) == 'p');
+        }
+
+        auto resProg = hintCustom("prog");
+        FCITX_ASSERT(!resProg.empty() && resProg[0] == "program");
+        FCITX_ASSERT(std::ranges::find(resProg, "programming") !=
+                     resProg.end());
+
+        // Transposition and typo corrections.
+        auto resTeh = hintCustom("teh");
+        FCITX_ASSERT(!resTeh.empty() && resTeh[0] == "the");
+
+        auto resWrold = hintCustom("wrold");
+        FCITX_ASSERT(!resWrold.empty() && resWrold[0] == "world");
+
+        auto resRecieve = hintCustom("recieve");
+        FCITX_ASSERT(!resRecieve.empty() && resRecieve[0] == "receive");
+
+        auto resAplle = hintCustom("aplle");
+        FCITX_ASSERT(!resAplle.empty() && resAplle[0] == "apple");
+
+        auto resAple = hintCustom("aple");
+        FCITX_ASSERT(std::ranges::find(resAple, "apple") != resAple.end());
+
+        auto resDefinately = hintCustom("definately");
+        FCITX_ASSERT(!resDefinately.empty() &&
+                     resDefinately[0] == "definitely");
+
+        auto resAlgoritm = hintCustom("algoritm");
+        FCITX_ASSERT(!resAlgoritm.empty() && resAlgoritm[0] == "algorithm");
+
+        // Apostrophe-free contraction matching.
+        auto resIm = hintCustom("im");
+        FCITX_ASSERT(!resIm.empty() && resIm[0] == "i'm");
+
+        auto resImCap = hintCustom("Im");
+        FCITX_ASSERT(!resImCap.empty() && resImCap[0] == "I'm");
+
+        auto resImUpper = hintCustom("IM");
+        FCITX_ASSERT(!resImUpper.empty() && resImUpper[0] == "I'M");
+
+        auto resIApos = hintCustom("i'");
+        FCITX_ASSERT(!resIApos.empty() && resIApos[0] == "i'm");
+
+        auto resIve = hintCustom("ive");
+        FCITX_ASSERT(!resIve.empty() && resIve[0] == "i've");
+
+        auto resDont = hintCustom("dont");
+        FCITX_ASSERT(!resDont.empty() && resDont[0] == "don't");
+
+        auto resCant = hintCustom("cant");
+        FCITX_ASSERT(!resCant.empty() && resCant[0] == "can't");
+
+        auto resDoesnt = hintCustom("doesnt");
+        FCITX_ASSERT(!resDoesnt.empty() && resDoesnt[0] == "doesn't");
+
+        auto resYoure = hintCustom("youre");
+        FCITX_ASSERT(!resYoure.empty() && resYoure[0] == "you're");
+
+        auto resIts = hintCustom("its");
+        FCITX_ASSERT(resIts.size() >= 2 && resIts[0] == "its" &&
+                     resIts[1] == "it's");
+
+        // Capitalization and delimiter prefix preservation.
+        auto resCap = hintCustom("Teh");
+        FCITX_ASSERT(!resCap.empty() && resCap[0] == "The");
+
+        auto resUpper = hintCustom("PROG");
+        FCITX_ASSERT(!resUpper.empty() && resUpper[0] == "PROGRAM");
+
+        auto resDelim = hintCustom("apple-th");
+        FCITX_ASSERT(!resDelim.empty() && resDelim[0] == "apple-the");
+
         InputMethodGroup group("Test");
         // Make sure custom xkb does not kick in.
         group.setDefaultLayout("us");
