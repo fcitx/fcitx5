@@ -9,11 +9,13 @@
 #define _FCITX_MODULES_SPELL_SPELL_CUSTOM_DICT_H_
 
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
+#include "fcitx-utils/mappedbuffer.h"
+#include "radixtrie.h"
 
 namespace fcitx {
 
@@ -34,10 +36,11 @@ public:
 
 private:
     void loadDict(const std::string &lang);
-    static int getDistance(const char *word, int utf8Len, const char *dict);
 
-    std::vector<char> data_;
-    std::vector<uint32_t> words_;
+    MappedBuffer data_;
+    RadixTrieView trie_;
+    std::string_view stringPool_;
+    size_t maxKeyChars_ = 0;
     std::string delim_ = " _-,./?!%";
 };
 } // namespace fcitx
