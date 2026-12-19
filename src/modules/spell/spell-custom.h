@@ -8,6 +8,11 @@
 #ifndef _FCITX_MODULES_SPELL_SPELL_CUSTOM_H_
 #define _FCITX_MODULES_SPELL_SPELL_CUSTOM_H_
 
+#include <cstddef>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 #include "spell.h"
 
 namespace fcitx {

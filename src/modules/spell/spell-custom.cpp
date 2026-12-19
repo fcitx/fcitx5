@@ -7,22 +7,28 @@
  */
 
 #include "spell-custom.h"
+#include <cstddef>
+#include <string>
+#include <utility>
+#include <vector>
 #include "spell-custom-dict.h"
+#include "spell.h"
 
-fcitx::SpellCustom::SpellCustom(fcitx::Spell *spell)
-    : fcitx::SpellBackend(spell) {}
+namespace fcitx {
 
-fcitx::SpellCustom::~SpellCustom() {}
+SpellCustom::SpellCustom(Spell *spell) : SpellBackend(spell) {}
 
-void fcitx::SpellCustom::addWord(const std::string &, const std::string &) {
+SpellCustom::~SpellCustom() {}
+
+void SpellCustom::addWord(const std::string &, const std::string &) {
     // TODO
 }
 
-bool fcitx::SpellCustom::checkDict(const std::string &language) {
+bool SpellCustom::checkDict(const std::string &language) {
     return SpellCustomDict::checkDict(language);
 }
 
-bool fcitx::SpellCustom::loadDict(const std::string &language) {
+bool SpellCustom::loadDict(const std::string &language) {
     if (language_ == language) {
         return true;
     }
@@ -38,10 +44,12 @@ bool fcitx::SpellCustom::loadDict(const std::string &language) {
 }
 
 std::vector<std::pair<std::string, std::string>>
-fcitx::SpellCustom::hint(const std::string &language, const std::string &str,
-                         size_t limit) {
+SpellCustom::hint(const std::string &language, const std::string &str,
+                  size_t limit) {
     if (!loadDict(language)) {
         return {};
     }
     return dict_->hint(str, limit);
 }
+
+} // namespace fcitx
