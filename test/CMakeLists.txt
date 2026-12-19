@@ -190,7 +190,7 @@ add_test(NAME testunicode COMMAND testunicode)
 
 if (ENABLE_KEYBOARD)
     add_executable(testspell testspell.cpp)
-    target_link_libraries(testspell Fcitx5::Core Fcitx5::Module::TestFrontend keyboard)
+    target_link_libraries(testspell Fcitx5::Core Fcitx5::Module::Spell Fcitx5::Module::TestFrontend keyboard)
     add_dependencies(testspell copy-addon spell testui testfrontend spell_en_dict)
     add_test(NAME testspell COMMAND testspell)
 endif()
