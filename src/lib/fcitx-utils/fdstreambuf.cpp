@@ -14,6 +14,7 @@
 #include <limits>
 #include <memory>
 #include <streambuf>
+#include <system_error>
 #include <utility>
 #include "config.h"
 #include "fs.h"
@@ -149,7 +150,12 @@ IFDStreamBuf::int_type IFDStreamBuf::underflow() {
     FCITX_D();
     if (gptr() >= egptr()) {
         auto bytesRead = fs::safeRead(d->fd_, d->buffer_.get(), IBufferSize);
-        if (bytesRead <= 0) {
+        if (bytesRead < 0) {
+            throw std::ios_base::failure(
+                "IFDStreamBuf::underflow error reading the file",
+                std::error_code(errno, std::generic_category()));
+        }
+        if (bytesRead == 0) {
             // EOF
             return traits_type::eof();
         }
@@ -181,7 +187,13 @@ std::streamsize IFDStreamBuf::xsgetn(char *s, std::streamsize bytesToRead) {
 
     while (bytesToRead > 0) {
         const auto bytesRead = fs::safeRead(d->fd_, s, bytesToRead);
-        if (bytesRead <= 0) {
+        if (bytesRead < 0) {
+            d->resetBuffer(0);
+            throw std::ios_base::failure(
+                "IFDStreamBuf::xsgetn error reading the file",
+                std::error_code(errno, std::generic_category()));
+        }
+        if (bytesRead == 0) {
             // EOF
             break;
         }

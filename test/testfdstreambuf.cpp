@@ -89,9 +89,32 @@ int main() {
         stream.read(buffer.data(), 5000);
         stream.read(buffer.data() + 5000, 5000);
         buffer.push_back(0);
-
-        unlink(filename);
     }
+
+#ifndef TEST_USE_STD
+    {
+        // Reading from a write-only fd must set badbit (not clean EOF).
+        UnixFD writeOnlyFd = StandardPaths::openPath(path, O_WRONLY);
+        FCITX_ASSERT(writeOnlyFd.isValid());
+        IFDStreamBuf errBuf(std::move(writeOnlyFd));
+        std::istream errStream(&errBuf);
+        std::string line;
+        FCITX_ASSERT(!std::getline(errStream, line));
+        FCITX_ASSERT(errStream.bad());
+        FCITX_ASSERT(!errStream.eof());
+
+        UnixFD writeOnlyFd2 = StandardPaths::openPath(path, O_WRONLY);
+        FCITX_ASSERT(writeOnlyFd2.isValid());
+        IFDStreamBuf errBuf2(std::move(writeOnlyFd2));
+        std::istream errStream2(&errBuf2);
+        std::vector<char> largeBuf(16384);
+        FCITX_ASSERT(!errStream2.read(largeBuf.data(), largeBuf.size()));
+        FCITX_ASSERT(errStream2.bad());
+        FCITX_ASSERT(!errStream2.eof());
+    }
+#endif
+
+    unlink(filename);
 
     return 0;
 }
