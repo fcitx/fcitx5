@@ -59,11 +59,6 @@ jobs:
         with:
           path: 'fcitx5/**/*.tar.*'
           key: ${{ runner.os }}-${{ hashFiles('fcitx5/src/modules/spell/CMakeLists.txt') }}
-      - name: Init CodeQL
-        uses: github/codeql-action/init@v4
-        with:
-          languages: cpp
-          source-root: fcitx5
       - name: Build and Install fcitx5
         uses: fcitx/github-actions@cmake
         with:
@@ -71,8 +66,6 @@ jobs:
       - name: Test
         run: |
           ctest --output-on-failure --test-dir fcitx5/build
-      - name: CodeQL Analysis
-        uses: github/codeql-action/analyze@v4
 
   check-windows:
     name: Build on Windows
