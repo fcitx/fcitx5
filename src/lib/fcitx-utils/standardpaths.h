@@ -193,6 +193,23 @@ public:
     bool safeSave(StandardPathsType type, const std::filesystem::path &pathOrig,
                   const std::function<bool(int)> &callback) const;
 
+    /**
+     * \brief Save the file safely to the given path with write and rename to
+     * make sure the operation is atomic.
+     *
+     * Callback shall not close the file descriptor. If the API you are using
+     * cannot do that, you may use UnixFD to help you dup it first.
+     *
+     * \param pathOrig Target file path.
+     * \param callback Callback function that accepts a file descriptor and
+     * returns whether the save succeeded.
+     * \param mode File permission mode applied before renaming.
+     * @since 5.1.26
+     */
+    static bool safeSavePath(const std::filesystem::path &pathOrig,
+                             const std::function<bool(int)> &callback,
+                             mode_t mode);
+
     int64_t
     timestamp(StandardPathsType type, const std::filesystem::path &path,
               StandardPathsModes modes = StandardPathsMode::Default) const;

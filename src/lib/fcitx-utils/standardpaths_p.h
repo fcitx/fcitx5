@@ -99,6 +99,29 @@ public:
 
     mode_t umask() const { return umask_.load(std::memory_order_relaxed); }
 
+    static std::tuple<UnixFD, std::filesystem::path, std::filesystem::path>
+    openPathTemp(const std::filesystem::path &pathOrig) {
+        if (!pathOrig.has_filename()) {
+            return {};
+        }
+        std::filesystem::path fullPathOrig = symlinkTarget(pathOrig);
+
+        std::filesystem::path fullPath = fullPathOrig;
+        fullPath += "_XXXXXX";
+        if (fs::makePath(fullPath.parent_path())) {
+            std::string fullPathStr = fullPath.string();
+            std::vector<char> cPath(fullPathStr.c_str(),
+                                    fullPathStr.c_str() + fullPathStr.size() +
+                                        1);
+            int fd = mkstemp(cPath.data());
+            if (fd >= 0) {
+                return {UnixFD::own(fd), std::filesystem::path(cPath.data()),
+                        fullPathOrig};
+            }
+        }
+        return {};
+    }
+
     std::tuple<UnixFD, std::filesystem::path, std::filesystem::path>
     openUserTemp(StandardPathsType type,
                  const std::filesystem::path &pathOrig) const {
@@ -116,23 +139,7 @@ public:
             }
             fullPathOrig = dirPaths[0] / pathOrig;
         }
-
-        fullPathOrig = symlinkTarget(fullPathOrig);
-
-        std::filesystem::path fullPath = fullPathOrig;
-        fullPath += "_XXXXXX";
-        if (fs::makePath(fullPath.parent_path())) {
-            std::string fullPathStr = fullPath.string();
-            std::vector<char> cPath(fullPathStr.c_str(),
-                                    fullPathStr.c_str() + fullPathStr.size() +
-                                        1);
-            int fd = mkstemp(cPath.data());
-            if (fd >= 0) {
-                return {UnixFD::own(fd), std::filesystem::path(cPath.data()),
-                        fullPathOrig};
-            }
-        }
-        return {};
+        return openPathTemp(fullPathOrig);
     }
 
     static std::filesystem::path

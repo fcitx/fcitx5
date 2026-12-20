@@ -27,6 +27,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -292,11 +293,12 @@ StandardPaths::openAll(StandardPathsType type,
     return retFDs;
 }
 
-bool StandardPaths::safeSave(StandardPathsType type,
-                             const std::filesystem::path &pathOrig,
-                             const std::function<bool(int)> &callback) const {
-    FCITX_D();
-    auto [file, path, fullPathOrig] = d->openUserTemp(type, pathOrig);
+namespace {
+
+bool safeSaveWithTemp(
+    std::tuple<UnixFD, std::filesystem::path, std::filesystem::path> temp,
+    const std::function<bool(int)> &callback, mode_t mode) {
+    auto &[file, path, fullPathOrig] = temp;
     if (!file.isValid()) {
         return false;
     }
@@ -304,11 +306,11 @@ bool StandardPaths::safeSave(StandardPathsType type,
         if (callback(file.fd())) {
             // sync first.
 #ifdef _WIN32
-            ::_wchmod(path.c_str(), 0666 & ~(d->umask()));
+            ::_wchmod(path.c_str(), mode);
             _commit(file.fd());
 #else
             // close it
-            fchmod(file.fd(), 0666 & ~(d->umask()));
+            fchmod(file.fd(), mode);
             fsync(file.fd());
 #endif
             file.reset();
@@ -324,6 +326,23 @@ bool StandardPaths::safeSave(StandardPathsType type,
     unlink(path.c_str());
 #endif
     return false;
+}
+
+} // namespace
+
+bool StandardPaths::safeSave(StandardPathsType type,
+                             const std::filesystem::path &pathOrig,
+                             const std::function<bool(int)> &callback) const {
+    FCITX_D();
+    return safeSaveWithTemp(d->openUserTemp(type, pathOrig), callback,
+                            0666 & ~(d->umask()));
+}
+
+bool StandardPaths::safeSavePath(const std::filesystem::path &pathOrig,
+                                 const std::function<bool(int)> &callback,
+                                 mode_t mode) {
+    return safeSaveWithTemp(StandardPathsPrivate::openPathTemp(pathOrig),
+                            callback, mode);
 }
 
 int64_t StandardPaths::timestamp(StandardPathsType type,
