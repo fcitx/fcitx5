@@ -6,12 +6,15 @@
  */
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <algorithm>
 #include <filesystem>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "fcitx-utils/environ.h"
+#include "fcitx-utils/fs.h"
 #include "fcitx-utils/log.h"
 #include "fcitx-utils/standardpaths.h"
 #include "testdir.h"
@@ -156,9 +159,65 @@ void test_custom() {
         << path.directories(fcitx::StandardPathsType::Data);
 }
 
+void test_safe_save_path() {
+    const std::filesystem::path target =
+        std::filesystem::path(FCITX5_BINARY_DIR) / "test/test_safe_save_path";
+    std::filesystem::remove(target);
+
+    constexpr std::string_view kFirst = "hello";
+    FCITX_ASSERT(StandardPaths::safeSavePath(
+        target,
+        [&](int fd) {
+            return fs::safeWrite(fd, kFirst.data(), kFirst.size()) ==
+                   static_cast<ssize_t>(kFirst.size());
+        },
+        0640));
+    struct stat st{};
+    FCITX_ASSERT(stat(target.c_str(), &st) == 0);
+    FCITX_ASSERT((st.st_mode & 0777) == 0640);
+
+    // Failed callback must leave the existing destination untouched.
+    FCITX_ASSERT(!StandardPaths::safeSavePath(
+        target,
+        [&](int fd) {
+            (void)fs::safeWrite(fd, "broken", 6);
+            return false;
+        },
+        0600));
+    {
+        auto fd = StandardPaths::openPath(target);
+        FCITX_ASSERT(fd.isValid());
+        char buf[16]{};
+        const auto n = fs::safeRead(fd.fd(), buf, sizeof(buf));
+        FCITX_ASSERT(n == static_cast<ssize_t>(kFirst.size()));
+        FCITX_ASSERT(std::string_view(buf, n) == kFirst);
+    }
+
+    constexpr std::string_view kSecond = "updated";
+    FCITX_ASSERT(StandardPaths::safeSavePath(
+        target,
+        [&](int fd) {
+            return fs::safeWrite(fd, kSecond.data(), kSecond.size()) ==
+                   static_cast<ssize_t>(kSecond.size());
+        },
+        0644));
+    FCITX_ASSERT(stat(target.c_str(), &st) == 0);
+    FCITX_ASSERT((st.st_mode & 0777) == 0644);
+    {
+        auto fd = StandardPaths::openPath(target);
+        FCITX_ASSERT(fd.isValid());
+        char buf[16]{};
+        const auto n = fs::safeRead(fd.fd(), buf, sizeof(buf));
+        FCITX_ASSERT(n == static_cast<ssize_t>(kSecond.size()));
+        FCITX_ASSERT(std::string_view(buf, n) == kSecond);
+    }
+    std::filesystem::remove(target);
+}
+
 int main() {
     test_basic();
     test_nouser();
     test_custom();
+    test_safe_save_path();
     return 0;
 }
