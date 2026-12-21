@@ -50,14 +50,16 @@ void CandidateMenu::clear() {
     hoveredIndex_ = -1;
 }
 
-static const CandidateWord *menuWord(CandidateList &list, size_t index,
-                                     int offset) {
-    if (offset < 0)
-        return nthCandidateIgnorePlaceholder(list, index);
-    return fixedCandidate(list, offset + index);
+static const CandidateWord *menuWord(CandidateList &list,
+                                     CandidatePosition position) {
+    if (position.kind == CandidatePosition::Visible)
+        return nthCandidateIgnorePlaceholder(list, position.index);
+    return fixedCandidate(list, position.index,
+                          position.kind == CandidatePosition::Page);
 }
-bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
-                         int offset) {
+
+bool CandidateMenu::show(InputContext *inputContext,
+                         CandidatePosition position) {
     clear();
     if (!inputContext || !context_ || !layout_) {
         return false;
@@ -67,8 +69,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
         return false;
     }
 
-    const CandidateWord *candidate =
-        menuWord(*candidateList, candidateIndex, offset);
+    const CandidateWord *candidate = menuWord(*candidateList, position);
     auto *actionable = candidateList->toActionable();
     if (!candidate || !actionable || !actionable->hasAction(*candidate)) {
         return false;
@@ -141,8 +142,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
     layoutGeometry_.update(style, items);
     inputContext_ = inputContext->watch();
     candidateList_ = candidateList;
-    candidateIndex_ = candidateIndex;
-    offset_ = offset;
+    position_ = position;
     actions_ = std::move(actions);
     visible_ = true;
     return true;
@@ -172,8 +172,7 @@ CandidateMenu::selectionAt(int x, int y) const {
     return Selection{
         .inputContext = inputContext_,
         .candidateList = candidateList_,
-        .candidateIndex = candidateIndex_,
-        .offset = offset_,
+        .position = position_,
         .id = actions_[index].id(),
     };
 }
@@ -187,8 +186,7 @@ void CandidateMenu::Selection::activate() const {
     if (!currentCandidateList || currentCandidateList != candidateList.lock()) {
         return;
     }
-    const auto *candidate =
-        menuWord(*currentCandidateList, candidateIndex, offset);
+    const auto *candidate = menuWord(*currentCandidateList, position);
     if (!candidate) {
         return;
     }

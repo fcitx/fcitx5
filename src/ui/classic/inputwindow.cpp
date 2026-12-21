@@ -137,9 +137,6 @@ void MultilineLayout::render(cairo_t *cr, int x, int y, bool highlight) {
 }
 
 InputWindow::InputWindow(ClassicUI *parent) : parent_(parent) {
-    keyHandler_ = parent->instance()->watchEvent(
-        EventType::InputContextKeyEvent, EventWatcherPhase::PreInputMethod,
-        [this](Event &event) { fixedKey(static_cast<KeyEvent &>(event)); });
     fontMap_.reset(pango_cairo_font_map_new());
     // Although documentation says it is 96 by default, try not rely on this
     // behavior.
@@ -352,6 +349,13 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
     auto size = layoutPage(inputContext);
     while (advanceToTarget()) {
         size = layoutPage(inputContext);
+    }
+    if (!visible_ || !fixedWidth_ || !nCandidates_ || engineKeys_) {
+        keyHandler_.reset();
+    } else if (!keyHandler_) {
+        keyHandler_ = parent_->instance()->watchEvent(
+            EventType::InputContextKeyEvent, EventWatcherPhase::PreInputMethod,
+            [this](Event &event) { fixedKey(static_cast<KeyEvent &>(event)); });
     }
     return size;
 }

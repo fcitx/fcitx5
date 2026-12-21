@@ -12,6 +12,7 @@
 #include <functional>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -37,6 +38,7 @@
 #include "fcitx/inputcontext.h"
 #include "fcitx/text.h"
 #include "common.h"
+#include "fixedcandidate.h"
 
 namespace fcitx::classicui {
 
@@ -169,18 +171,17 @@ protected:
     int fixedWidth_ = 0;
     int offset_ = 0;
     std::vector<int> indices_;
-    // Keyboard hints own their shortcuts and may have no selection.
-    bool keyboardHints_ = false;
+    // Keyboard hints and temporary modes own their shortcuts.
+    bool engineKeys_ = false;
+    int nativePage_ = -1;
+    std::weak_ptr<CandidateList> pageSource_;
+    std::vector<std::pair<std::string, std::string>> pageWords_;
     int hintCursor_ = -1;
     int seekIndex_ = -1;
     bool moreInList_ = false;
     enum class NativeTurn { None, Previous, Next };
     NativeTurn nativeTurn_ = NativeTurn::None;
-    int menuOffset(size_t index) const {
-        return fixedWidth_ && index < indices_.size()
-                   ? indices_[index] - int(index)
-                   : -1;
-    }
+    std::optional<CandidatePosition> menuPosition(size_t index) const;
     int selected_ = 0;
     std::vector<int> previousPages_;
     std::string composition_;
@@ -193,6 +194,7 @@ protected:
     void choose(int index);
     void fixedKey(KeyEvent &key);
     void fitPage();
+    std::shared_ptr<CandidateList> currentPageSource() const;
     void preparePage(InputContext *ic, std::shared_ptr<CandidateList> &list);
 
     virtual void drawFrame(InputContext *ic, int width, int height) = 0;

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include <algorithm>
-#include <stdexcept>
+#include <deque>
+#include <memory>
+#include <string>
+#include <vector>
 #include "fcitx/inputmethodentry.h"
 #include "fcitx/inputpanel.h"
 #include "fcitx/instance.h"
@@ -10,14 +13,27 @@
 #include "theme.h"
 namespace fcitx::classicui {
 namespace {
-// A view only. The engine retains ownership of its original candidate list.
+std::string compositionText(const InputPanel &panel) {
+    return panel.preedit().toString() + "\n" + panel.clientPreedit().toString();
+}
+
+// A lazy provider may discard a word on the next lookup. Keep only the
+// presentation data for layout and resolve selections against the live list.
+class PageWord final : public DisplayOnlyCandidateWord {
+public:
+    explicit PageWord(const CandidateWord &word)
+        : DisplayOnlyCandidateWord(word.text(), word.comment()) {
+        setSpaceBetweenComment(word.spaceBetweenComment());
+    }
+};
+
 class FixedPage final : public CandidateList {
 public:
-    FixedPage(std::shared_ptr<CandidateList> source, int offset, int cursor,
-              bool keyboardHints)
-        : source_(std::move(source)), cursor_(cursor) {
+    FixedPage(const CandidateList &source, int offset, int cursor,
+              bool engineKeys)
+        : cursor_(cursor) {
         for (int index = offset; indices.size() < 10; ++index) {
-            auto *word = fixedCandidate(*source_, index);
+            auto *word = fixedCandidate(source, index, engineKeys);
             if (!word)
                 break;
             if (word->isPlaceHolder())
@@ -28,14 +44,14 @@ public:
                 indices.pop_back();
                 break;
             }
-            if (!keyboardHints) {
+            words_.emplace_back(*word);
+            if (!engineKeys) {
                 labels_.emplace_back(std::to_string(indices.size()) + " ");
             } else if (word->hasCustomLabel()) {
                 labels_.push_back(word->customLabel());
             } else {
                 // Keep the engine's selection modifiers and original numbering.
-                labels_.push_back(
-                    index < source_->size() ? source_->label(index) : Text());
+                labels_.push_back(source.label(index));
             }
         }
     }
@@ -43,7 +59,7 @@ public:
     bool more = false;
     const Text &label(int i) const override { return labels_.at(i); }
     const CandidateWord &candidate(int i) const override {
-        return *fixedCandidate(*source_, indices.at(i));
+        return words_.at(i);
     }
     int size() const override { return labels_.size(); }
     int cursorIndex() const override { return cursor_; }
@@ -52,16 +68,20 @@ public:
     }
 
 private:
-    std::shared_ptr<CandidateList> source_;
     int cursor_;
+    std::deque<PageWord> words_;
     std::vector<Text> labels_;
 };
 } // namespace
 
 void InputWindow::resetPage() {
+    pageSource_.reset();
+    pageWords_.clear();
+    composition_.clear();
     previousPages_.clear();
     hintCursor_ = seekIndex_ = -1;
-    keyboardHints_ = false;
+    engineKeys_ = false;
+    nativePage_ = -1;
     nativeTurn_ = NativeTurn::None;
     offset_ = selected_ = 0;
 }
@@ -71,9 +91,15 @@ void InputWindow::preparePage(InputContext *ic,
     const auto &config = parent_->config();
     auto &panel = ic->inputPanel();
 
+    if (*config.widthMode != CandidateWidthMode::Fixed) {
+        if (fixedWidth_) {
+            fixedWidth_ = 0;
+            resetPage();
+        }
+        return;
+    }
     const auto hint = list ? list->layoutHint() : CandidateLayoutHint::NotSet;
-    if (*config.widthMode != CandidateWidthMode::Fixed ||
-        dynamic_cast<DisplayOnlyCandidateList *>(list.get()) ||
+    if (dynamic_cast<DisplayOnlyCandidateList *>(list.get()) ||
         hint == CandidateLayoutHint::Vertical ||
         (hint != CandidateLayoutHint::Horizontal &&
          *config.verticalCandidateList) ||
@@ -83,12 +109,12 @@ void InputWindow::preparePage(InputContext *ic,
         return;
     }
     resetSize();
-    auto text =
-        panel.preedit().toString() + "\n" + panel.clientPreedit().toString();
+    auto text = compositionText(panel);
     int previousWidth = fixedWidth_;
     fixedWidth_ = *config.fixedCandidateWidth;
     fixedWidth_ = minimumWidth(ic);
-    if ((nativeTurn_ == NativeTurn::None && text != composition_) ||
+    if ((nativeTurn_ == NativeTurn::None &&
+         (text != composition_ || pageSource_.lock() != list)) ||
         previousWidth != fixedWidth_ || !list)
         resetPage();
     // prev() may replace the list. Only the new native page knows its size.
@@ -96,14 +122,25 @@ void InputWindow::preparePage(InputContext *ic,
         seekIndex_ = list->size() - 1;
     }
     nativeTurn_ = NativeTurn::None;
-    composition_ = text;
     if (!list)
         return;
     const auto *entry = parent_->instance()->inputMethodEntry(ic);
-    keyboardHints_ = entry && entry->isKeyboard() && list->toCursorMovable();
-    if (keyboardHints_) {
-        const auto *bulk = list->toBulkCursor();
-        int cursor = bulk ? bulk->globalCursorIndex() : list->cursorIndex();
+    // QuickPhrase can run over any input method. Its prompt is in auxUp
+    // and its selection keys address only the current native page.
+    auto *common = dynamic_cast<CommonCandidateList *>(list.get());
+    bool engineKeys = (common && !panel.auxUp().empty()) ||
+                      (entry && entry->isKeyboard() && list->toCursorMovable());
+    auto *native = engineKeys || !list->toBulk() ? list->toPageable() : nullptr;
+    int page = engineKeys && native ? native->currentPage() : -1;
+    if (page != nativePage_ || engineKeys != engineKeys_) {
+        resetPage();
+        nativePage_ = page;
+        engineKeys_ = engineKeys;
+    }
+    pageSource_ = list;
+    composition_ = std::move(text);
+    if (engineKeys_) {
+        int cursor = list->cursorIndex();
         if (cursor != hintCursor_) {
             // Tab, Shift+Tab and user-defined bindings are handled by the
             // engine. Locate its cursor in the same pages we actually paint.
@@ -115,23 +152,56 @@ void InputWindow::preparePage(InputContext *ic,
         }
     }
     auto view =
-        std::make_shared<FixedPage>(list, offset_, selected_, keyboardHints_);
+        std::make_shared<FixedPage>(*list, offset_, selected_, engineKeys_);
     if (!view->size()) {
         offset_ = selected_ = 0;
         previousPages_.clear();
         seekIndex_ = -1;
-        view = std::make_shared<FixedPage>(list, 0, 0, keyboardHints_);
+        view = std::make_shared<FixedPage>(*list, 0, 0, engineKeys_);
         if (!view->size()) {
             fixedWidth_ = 0;
+            resetPage();
             return;
         }
     }
     indices_ = view->indices;
-    auto *native = list->toBulk() ? nullptr : list->toPageable();
+    pageWords_.clear();
+    pageWords_.reserve(view->size());
+    for (int i = 0; i < view->size(); ++i) {
+        const auto &word = view->candidate(i);
+        pageWords_.emplace_back(word.text().toString(),
+                                word.comment().toString());
+    }
     hasPrev_ = offset_ > 0 || (native && native->hasPrev());
     moreInList_ = view->more;
     hasNext_ = moreInList_ || (native && native->hasNext());
     list = std::move(view);
+}
+
+std::shared_ptr<CandidateList> InputWindow::currentPageSource() const {
+    auto *ic = inputContext_.get();
+    if (!ic || !visible_ || !fixedWidth_ || !nCandidates_)
+        return {};
+    const auto &panel = ic->inputPanel();
+    auto source = panel.candidateList();
+    if (!source || source == pageSource_.lock())
+        return source;
+
+    // Rime can rebuild its bulk list on a key release without requesting a
+    // repaint. Keep using the displayed indices only if they still match.
+    if (engineKeys_ || !source->toBulk() || !panel.auxUp().empty() ||
+        source->layoutHint() == CandidateLayoutHint::Vertical ||
+        compositionText(panel) != composition_ ||
+        nCandidates_ > pageWords_.size() || nCandidates_ > indices_.size())
+        return {};
+    for (size_t i = 0; i < nCandidates_; ++i) {
+        const auto *word = fixedCandidate(*source, indices_[i]);
+        if (!word || word->isPlaceHolder() ||
+            word->text().toString() != pageWords_[i].first ||
+            word->comment().toString() != pageWords_[i].second)
+            return {};
+    }
+    return source;
 }
 
 void InputWindow::advanceOffset() {
@@ -159,10 +229,12 @@ void InputWindow::turnPage(bool back, bool last) {
     auto *ic = inputContext_.get();
     if (!ic || !nCandidates_ || (back ? !hasPrev_ : !hasNext_))
         return;
-    auto source = ic->inputPanel().candidateList();
+    auto source = currentPageSource();
     if (!source)
         return;
-    auto *native = source->toBulk() ? nullptr : source->toPageable();
+    pageSource_ = source;
+    auto *native =
+        engineKeys_ || !source->toBulk() ? source->toPageable() : nullptr;
     selected_ = last ? 8 : 0;
     if (back && !previousPages_.empty()) {
         offset_ = previousPages_.back();
@@ -182,14 +254,26 @@ void InputWindow::turnPage(bool back, bool last) {
     ic->updateUserInterface(UserInterfaceComponent::InputPanel);
 }
 
+std::optional<CandidatePosition> InputWindow::menuPosition(size_t index) const {
+    if (!fixedWidth_)
+        return CandidatePosition{index, CandidatePosition::Visible};
+    if (index >= nCandidates_ || index >= indices_.size() ||
+        !currentPageSource())
+        return std::nullopt;
+    return CandidatePosition{static_cast<size_t>(indices_[index]),
+                             engineKeys_ ? CandidatePosition::Page
+                                         : CandidatePosition::Bulk};
+}
+
 void InputWindow::choose(int index) {
     auto *ic = inputContext_.get();
     if (!ic || index < 0 || index >= int(nCandidates_))
         return;
-    auto source = ic->inputPanel().candidateList();
+    auto source = currentPageSource();
     if (!source || index >= int(indices_.size()))
         return;
-    if (auto *word = fixedCandidate(*source, indices_[index])) {
+    if (auto *word = fixedCandidate(*source, indices_[index], engineKeys_);
+        word && !word->isPlaceHolder()) {
         resetPage();
         word->select(ic);
     }
@@ -197,10 +281,9 @@ void InputWindow::choose(int index) {
 
 void InputWindow::fixedKey(KeyEvent &e) {
     auto *ic = inputContext_.get();
-    if (keyboardHints_ || !fixedWidth_ || !visible_ || !nCandidates_ || !ic ||
+    if (engineKeys_ || !fixedWidth_ || !visible_ || !nCandidates_ || !ic ||
         ic != e.inputContext() || !ic->hasFocus() || e.isRelease() ||
-        *parent_->config().widthMode != CandidateWidthMode::Fixed ||
-        !ic->inputPanel().candidateList())
+        *parent_->config().widthMode != CandidateWidthMode::Fixed)
         return;
     auto key = e.key();
     if (key.isModifier() || key.states() || parent_->suspended())
@@ -208,6 +291,15 @@ void InputWindow::fixedKey(KeyEvent &e) {
     auto sym = key.sym();
     if (sym >= FcitxKey_KP_1 && sym <= FcitxKey_KP_9)
         sym = static_cast<KeySym>(FcitxKey_1 + (sym - FcitxKey_KP_1));
+    if (sym != FcitxKey_Page_Up && sym != FcitxKey_minus &&
+        sym != FcitxKey_Page_Down && sym != FcitxKey_equal &&
+        sym != FcitxKey_Up && sym != FcitxKey_Down &&
+        (sym < FcitxKey_1 || sym > FcitxKey_9) && sym != FcitxKey_space)
+        return;
+    auto source = currentPageSource();
+    if (!source)
+        return;
+    pageSource_ = source;
     if (sym == FcitxKey_Page_Up || sym == FcitxKey_minus)
         turnPage(true);
     else if (sym == FcitxKey_Page_Down || sym == FcitxKey_equal)
@@ -226,10 +318,6 @@ void InputWindow::fixedKey(KeyEvent &e) {
         choose(sym - FcitxKey_1);
     else if (sym == FcitxKey_space)
         choose(selected_);
-    else {
-        resetPage();
-        return;
-    }
     e.filterAndAccept();
 }
 
@@ -272,7 +360,7 @@ void InputWindow::fitPage() {
     moreInList_ |= count < int(nCandidates_);
     hasNext_ |= moreInList_;
     nCandidates_ = count;
-    if (keyboardHints_) {
+    if (engineKeys_) {
         auto end = indices_.begin() + count;
         auto it = std::find(indices_.begin(), end, hintCursor_);
         candidateIndex_ = it == end ? -1 : int(it - indices_.begin());
