@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-10-25 20:24+0000\n"
+"POT-Creation-Date: 2026-12-21 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -85,7 +85,7 @@ msgstr ""
 
 #: src/im/keyboard/keyboard.h:92 src/modules/spell/spell.conf.in.in:2
 msgid "Spell"
-msgstr "Stava"
+msgstr "Stavning"
 
 #: src/im/keyboard/keyboard.h:95
 msgid "Type special characters with long press"
@@ -154,8 +154,8 @@ msgstr "Komplettering är tillfälligt aktiverad."
 msgid "Completion is enabled."
 msgstr "Komplettering är aktiverad."
 
-#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:507
-#: src/lib/fcitx/instance.cpp:740 src/lib/fcitx/instance.cpp:919
+#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:509
+#: src/lib/fcitx/instance.cpp:742 src/lib/fcitx/instance.cpp:921
 #: src/modules/notificationitem/notificationitem.cpp:115
 #: src/modules/notificationitem/notificationitem.cpp:128
 #: src/modules/notificationitem/notificationitem.cpp:286
@@ -486,28 +486,28 @@ msgid "Accent Colors"
 msgstr "Accentfärger"
 
 #: src/ui/classic/xcbtraywindow.cpp:53
-#: src/modules/notificationitem/dbusmenu.cpp:315
+#: src/modules/notificationitem/dbusmenu.cpp:326
 msgid "Group"
 msgstr "Grupp"
 
 #: src/ui/classic/xcbtraywindow.cpp:55
-#: src/modules/notificationitem/dbusmenu.cpp:325
+#: src/modules/notificationitem/dbusmenu.cpp:336
 msgid "Input Method Settings"
 msgstr "Inställningar för inmatningsmetod"
 
 #: src/ui/classic/xcbtraywindow.cpp:56
-#: src/modules/notificationitem/dbusmenu.cpp:333
+#: src/modules/notificationitem/dbusmenu.cpp:344
 msgid "Restart"
 msgstr "Starta om"
 
 #: src/ui/classic/xcbtraywindow.cpp:57
-#: src/modules/notificationitem/dbusmenu.cpp:339
+#: src/modules/notificationitem/dbusmenu.cpp:350
 msgid "Exit"
 msgstr "Avsluta"
 
 #: src/ui/classic/classicui.h:117
 msgid "This is only effective when the tray icon is xembed."
-msgstr "Det här fungerar bara när systemfältsikonen använder xembed."
+msgstr "Det här fungerar bara när systembrickans ikon använder XEmbed."
 
 #: src/ui/classic/classicui.h:130
 msgid "Vertical Candidate List"
@@ -527,15 +527,15 @@ msgstr "Menytypsnitt"
 
 #: src/ui/classic/classicui.h:140
 msgid "Tray Font"
-msgstr "Typsnitt för systemfält"
+msgstr "Typsnitt för systembrickan"
 
 #: src/ui/classic/classicui.h:142
 msgid "Tray Label Outline Color"
-msgstr "Konturfärg för systemfältsetikett"
+msgstr "Konturfärg för systembrickans etikett"
 
 #: src/ui/classic/classicui.h:145
 msgid "Tray Label Text Color"
-msgstr "Textfärg för systemfältsetikett"
+msgstr "Textfärg för systembrickans etikett"
 
 #: src/ui/classic/classicui.h:146 src/ui/kimpanel/kimpanel.h:28
 msgid "Prefer Text Icon"
@@ -577,7 +577,7 @@ msgstr "Mörkt tema"
 
 #: src/ui/classic/classicui.h:176
 msgid "Follow system light/dark color scheme"
-msgstr "Följ systemets ljusa/mörka färgschema"
+msgstr "Följ systemets ljusa eller mörka färgschema"
 
 #: src/ui/classic/classicui.h:180
 msgid "Follow system accent color if it is supported by theme and desktop"
@@ -593,7 +593,7 @@ msgstr "Det här alternativet är alltid inaktiverat på XWayland."
 
 #: src/ui/classic/classicui.h:194
 msgid "Force font DPI on Wayland"
-msgstr "Tvinga typsnitts-DPI på Wayland"
+msgstr "Tvinga fram typsnitts-DPI på Wayland"
 
 #: src/ui/classic/classicui.h:198
 msgid ""
@@ -621,59 +621,59 @@ msgstr "KDE Plasma (experimentellt)"
 msgid "Not available"
 msgstr "Inte tillgänglig"
 
-#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:414
+#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:416
 #: src/ui/classic/themes/default/theme.conf.in:2
 msgid "Default"
 msgstr "Standard"
 
-#: src/lib/fcitx/instance.cpp:416
+#: src/lib/fcitx/instance.cpp:418
 #, c++-format
 msgid "Group {}"
 msgstr "Grupp {}"
 
-#: src/lib/fcitx/instance.cpp:462
+#: src/lib/fcitx/instance.cpp:464
 #, c++-format
 msgid "{0} ({1})"
 msgstr "{0} ({1})"
 
-#: src/lib/fcitx/instance.cpp:465
+#: src/lib/fcitx/instance.cpp:467
 #, c++-format
 msgid "{0} (Not available)"
 msgstr "{0} (inte tillgänglig)"
 
-#: src/lib/fcitx/instance.cpp:467
+#: src/lib/fcitx/instance.cpp:469
 msgid "(Not available)"
 msgstr "(inte tillgänglig)"
 
-#: src/lib/fcitx/instance.cpp:471
+#: src/lib/fcitx/instance.cpp:473
 #, c++-format
 msgid "Group {0}: {1}"
 msgstr "Grupp {0}: {1}"
 
-#: src/lib/fcitx/instance.cpp:508 src/lib/fcitx/instance.cpp:741
+#: src/lib/fcitx/instance.cpp:510 src/lib/fcitx/instance.cpp:743
 #: src/modules/xcb/xcbconnection.cpp:564
 msgid "Switch group"
 msgstr "Byt grupp"
 
-#: src/lib/fcitx/instance.cpp:509 src/modules/xcb/xcbconnection.cpp:565
+#: src/lib/fcitx/instance.cpp:511 src/modules/xcb/xcbconnection.cpp:565
 #, c++-format
 msgid "Switch group to {0}"
 msgstr "Byt grupp till {0}"
 
-#: src/lib/fcitx/instance.cpp:742
+#: src/lib/fcitx/instance.cpp:744
 #, c++-format
 msgid "Switched group to {0}"
 msgstr "Bytte grupp till {0}"
 
-#: src/lib/fcitx/instance.cpp:919
+#: src/lib/fcitx/instance.cpp:921
 msgid "Preedit"
 msgstr "Förredigering"
 
-#: src/lib/fcitx/instance.cpp:920
+#: src/lib/fcitx/instance.cpp:922
 msgid "Preedit enabled"
 msgstr "Förredigering aktiverad"
 
-#: src/lib/fcitx/instance.cpp:921
+#: src/lib/fcitx/instance.cpp:923
 msgid "Preedit disabled"
 msgstr "Förredigering inaktiverad"
 
@@ -695,8 +695,7 @@ msgstr "Växla inmatningsmetod"
 
 #: src/lib/fcitx/globalconfig.cpp:52
 msgid "Enumerate when holding modifier of Toggle key"
-msgstr ""
-"Bläddra när modifieringstangenten för växlingstangenten hålls nedtryckt"
+msgstr "Bläddra när växlingstangentens modifieringstangent hålls nedtryckt"
 
 #: src/lib/fcitx/globalconfig.cpp:55
 msgid ""
@@ -704,9 +703,8 @@ msgid ""
 "Control+Space for the first time, if Control is held, following key press of "
 "Space will enumerate the input method."
 msgstr ""
-"Om Control+Blanksteg är växlingstangenten kan inmatningsmetoden bläddras när "
-"du efter första trycket på Control+Blanksteg håller ned Control och trycker "
-"på Blanksteg igen."
+"Om Control+Blanksteg är växlingstangenten kan du bläddra mellan "
+"inmatningsmetoder genom att hålla ned Control och trycka på Blanksteg igen."
 
 #: src/lib/fcitx/globalconfig.cpp:62
 msgid "Activate Input Method"
@@ -924,12 +922,12 @@ msgstr "Höger Skift"
 #: src/lib/fcitx-utils/key.cpp:43
 msgctxt "Key name"
 msgid "Left Control"
-msgstr "Vänster Control"
+msgstr "Vänster Ctrl"
 
 #: src/lib/fcitx-utils/key.cpp:44
 msgctxt "Key name"
 msgid "Right Control"
-msgstr "Höger Control"
+msgstr "Höger Ctrl"
 
 #: src/lib/fcitx-utils/key.cpp:45
 msgctxt "Key name"
@@ -954,7 +952,7 @@ msgstr "Höger Hyper"
 #: src/lib/fcitx-utils/key.cpp:49
 msgctxt "Key name"
 msgid "Space"
-msgstr "Mellanslag"
+msgstr "Blanksteg"
 
 #: src/lib/fcitx-utils/key.cpp:50
 msgctxt "Key name"
@@ -1309,7 +1307,7 @@ msgstr "Öppna URL"
 #: src/lib/fcitx-utils/key.cpp:120
 msgctxt "Key name"
 msgid "Launch Mail"
-msgstr "Starta e-post"
+msgstr "Starta e-postprogrammet"
 
 #: src/lib/fcitx-utils/key.cpp:121
 msgctxt "Key name"
@@ -1409,12 +1407,12 @@ msgstr "Slå på/av tangentbordsbelysning"
 #: src/lib/fcitx-utils/key.cpp:141
 msgctxt "Key name"
 msgid "Keyboard Brightness Up"
-msgstr "Öka tangentbordets ljusstyrka"
+msgstr "Öka tangentbordsbelysningens ljusstyrka"
 
 #: src/lib/fcitx-utils/key.cpp:143
 msgctxt "Key name"
 msgid "Keyboard Brightness Down"
-msgstr "Minska tangentbordets ljusstyrka"
+msgstr "Minska tangentbordsbelysningens ljusstyrka"
 
 #: src/lib/fcitx-utils/key.cpp:144
 msgctxt "Key name"
@@ -1809,7 +1807,7 @@ msgstr "Tid"
 #: src/lib/fcitx-utils/key.cpp:222
 msgctxt "Key name"
 msgid "Hibernate"
-msgstr "Viloläge"
+msgstr "Viloläge (hibernering)"
 
 #: src/lib/fcitx-utils/key.cpp:223
 msgctxt "Key name"
@@ -1829,7 +1827,7 @@ msgstr "Stäng av"
 #: src/lib/fcitx-utils/key.cpp:226
 msgctxt "Key name"
 msgid "Suspend"
-msgstr "Viloläge"
+msgstr "Strömsparläge"
 
 #: src/lib/fcitx-utils/key.cpp:227
 msgctxt "Key name"
@@ -2074,7 +2072,7 @@ msgstr "Kör"
 #: src/lib/fcitx-utils/key.cpp:275
 msgctxt "Key name"
 msgid "Touchpad Toggle"
-msgstr "Växla pekplatta"
+msgstr "Växla pekplattan"
 
 #: src/lib/fcitx-utils/key.cpp:276
 msgctxt "Key name"
@@ -2137,9 +2135,10 @@ msgid ""
 "zwp_virtual_keyboard_v1 on activate and deactivate. This may workaround some "
 "bug in certain Compositor, including Sway<=1.9, RiverWM<=0.3.0."
 msgstr ""
-"Om alternativet är aktiverat skapas eller tas inte zwp_virtual_keyboard_v1 "
-"bort när zwp_input_method_v2 aktiveras och inaktiveras. Detta kan kringgå "
-"vissa fel i vissa kompositorer, däribland Sway<=1.9 och RiverWM<=0.3.0."
+"Om alternativet är aktiverat skapas och förstörs inte "
+"zwp_virtual_keyboard_v1 när zwp_input_method_v2 aktiveras och inaktiveras. "
+"Detta kan kringgå vissa fel i vissa kompositorer, däribland Sway<=1.9 och "
+"RiverWM<=0.3.0."
 
 #: src/frontend/xim/xim.h:32
 msgid "Use On The Spot Style (Needs restarting)"
@@ -2316,46 +2315,46 @@ msgstr "Enchant"
 msgid "Backends"
 msgstr "Bakändar"
 
-#: src/modules/unicode/charselectdata.cpp:201
+#: src/modules/unicode/charselectdata.cpp:222
 #, c++-format
 msgid "CJK UNIFIED IDEOGRAPH-{0:X}"
 msgstr "CJK UNIFIED IDEOGRAPH-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:217
+#: src/modules/unicode/charselectdata.cpp:238
 #, c++-format
 msgid "HANGUL SYLLABLE {0}{1}{2}"
 msgstr "HANGUL SYLLABLE {0}{1}{2}"
 
-#: src/modules/unicode/charselectdata.cpp:220
+#: src/modules/unicode/charselectdata.cpp:241
 msgid "<Non Private Use High Surrogate>"
 msgstr "<Non Private Use High Surrogate>"
 
-#: src/modules/unicode/charselectdata.cpp:222
+#: src/modules/unicode/charselectdata.cpp:243
 msgid "<Private Use High Surrogate>"
 msgstr "<Private Use High Surrogate>"
 
-#: src/modules/unicode/charselectdata.cpp:224
+#: src/modules/unicode/charselectdata.cpp:245
 msgid "<Low Surrogate>"
 msgstr "<Low Surrogate>"
 
-#: src/modules/unicode/charselectdata.cpp:226
+#: src/modules/unicode/charselectdata.cpp:247
 msgid "<Private Use>"
 msgstr "<Private Use>"
 
-#: src/modules/unicode/charselectdata.cpp:229
+#: src/modules/unicode/charselectdata.cpp:250
 #, c++-format
 msgid "TANGUT IDEOGRAPH-{0:X}"
 msgstr "TANGUT IDEOGRAPH-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:232
+#: src/modules/unicode/charselectdata.cpp:252
 msgid "<Plane 15 Private Use>"
 msgstr "<Plan 15 för privat användning>"
 
-#: src/modules/unicode/charselectdata.cpp:234
+#: src/modules/unicode/charselectdata.cpp:254
 msgid "<Plane 16 Private Use>"
 msgstr "<Plan 16 för privat användning>"
 
-#: src/modules/unicode/charselectdata.cpp:264
+#: src/modules/unicode/charselectdata.cpp:274
 msgid "<not assigned>"
 msgstr "<ej tilldelad>"
 
@@ -2430,8 +2429,8 @@ msgid ""
 "This allows XWayland to automatically terminate on compositors that launch "
 "XWayland on demand."
 msgstr ""
-"Detta gör att XWayland kan avslutas automatiskt i fönsterhanterare som "
-"startar XWayland vid behov."
+"Detta gör att XWayland kan avslutas automatiskt i kompositorer som startar "
+"XWayland vid behov."
 
 #: src/modules/xcb/xcbmodule.h:60
 msgid "Allow Overriding System XKB Settings"
@@ -2439,11 +2438,11 @@ msgstr "Tillåt åsidosättning av systemets XKB-inställningar"
 
 #: src/modules/xcb/xcbmodule.h:64
 msgid "Always set layout to be only group layout"
-msgstr "Ange alltid layout till endast grupplayout"
+msgstr "Använd alltid enbart gruppens layout"
 
 #: src/modules/xcb/xcbmodule.h:70
 msgid "Set client disconnect mode to terminate (Need Restart)"
-msgstr "Ange frånkopplingsläge för klient till avsluta (kräver omstart)"
+msgstr "Avsluta när klienten kopplas från (kräver omstart)"
 
 #: data/fcitx5-configtool.desktop.in.in:2
 msgid "Fcitx 5 Configuration"
@@ -2477,15 +2476,15 @@ msgstr "Klassiskt användargränssnitt"
 
 #: src/ui/classic/themes/default-dark/theme-dark.conf.in:2
 msgid "Default Dark"
-msgstr "Standardmörk"
+msgstr "Mörkt standardtema"
 
 #: src/ui/virtualkeyboard/virtualkeyboard.conf.in.in:2
 msgid "DBus Virtual Keyboard"
-msgstr "Virtuellt DBus-tangentbord"
+msgstr "Virtuellt D-Bus-tangentbord"
 
 #: src/ui/virtualkeyboard/virtualkeyboard.conf.in.in:3
 msgid "A virtual keyboard backend based on DBus"
-msgstr "Bakände för virtuellt tangentbord baserad på DBus"
+msgstr "Bakände för virtuellt tangentbord baserad på D-Bus"
 
 #: src/ui/kimpanel/kimpanel.conf.in.in:2
 msgid "KDE Input Method Panel"
@@ -2509,7 +2508,7 @@ msgstr "X Input Method-gränssnitt"
 
 #: src/frontend/dbusfrontend/dbusfrontend.conf.in.in:2
 msgid "DBus Frontend"
-msgstr "DBus-gränssnitt"
+msgstr "D-Bus-gränssnitt"
 
 #: src/modules/notificationitem/notificationitem.conf.in.in:2
 msgid "Status Notifier"
@@ -2517,7 +2516,7 @@ msgstr "Statusnotifierare"
 
 #: src/modules/notificationitem/notificationitem.conf.in.in:3
 msgid "DBus based new Freedesktop.org tray icon"
-msgstr "Ny Freedesktop.org-brickikon baserad på DBus"
+msgstr "Ny D-Bus-baserad brickikon för Freedesktop.org"
 
 #: src/modules/wayland/wayland.conf.in.in:2
 msgid "Wayland"
@@ -2708,15 +2707,15 @@ msgstr "Tangentbordslayout:"
 
 #: data/fcitx5-diagnose.sh:851
 msgid "Locale:"
-msgstr "Språkmiljö:"
+msgstr "Lokalinställning:"
 
 #: data/fcitx5-diagnose.sh:854
 msgid "All locales:"
-msgstr "Alla språkmiljöer:"
+msgstr "Alla lokalinställningar:"
 
 #: data/fcitx5-diagnose.sh:856
 msgid "Current locale:"
-msgstr "Aktuell språkmiljö:"
+msgstr "Aktuell lokalinställning:"
 
 #: data/fcitx5-diagnose.sh:860
 msgid "Error occurs when running ${1}. Please check your locale settings."
@@ -2864,7 +2863,7 @@ msgstr "${1} fungerar korrekt."
 
 #: data/fcitx5-diagnose.sh:983
 msgid "DBus interface:"
-msgstr "DBus-gränssnitt:"
+msgstr "D-Bus-gränssnitt:"
 
 #: data/fcitx5-diagnose.sh:986
 msgid "Using ${1} to check dbus."
@@ -2888,7 +2887,7 @@ msgstr "Det går inte att hitta PID för ägaren till DBus-namnet ${1}."
 
 #: data/fcitx5-diagnose.sh:1007
 msgid "Debug information from dbus:"
-msgstr "Felsökningsinformation från DBus:"
+msgstr "Felsökningsinformation från D-Bus:"
 
 #: data/fcitx5-diagnose.sh:1011
 msgid "Unable to find a program to check dbus."
@@ -3198,8 +3197,8 @@ msgid ""
 "publicly."
 msgstr ""
 "Informationen kan vara till hjälp för utvecklare vid felsökning, men "
-"kontrollera den noga och ta bort sådant som behövs innan du publicerar den "
-"öppet på nätet."
+"kontrollera den noga och ta bort känsliga uppgifter innan du publicerar den "
+"på nätet."
 
 #: data/fcitx5-configtool.sh:138
 msgid ""
