@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LGPL-2.1-or-later
 #include <algorithm>
 #include <stdexcept>
+#include "fcitx/inputmethodentry.h"
 #include "fcitx/inputpanel.h"
 #include "fcitx/instance.h"
 #include "classicui.h"
@@ -12,7 +13,8 @@ namespace {
 // A view only. The engine retains ownership of its original candidate list.
 class FixedPage final : public CandidateList {
 public:
-    FixedPage(std::shared_ptr<CandidateList> source, int offset, int cursor)
+    FixedPage(std::shared_ptr<CandidateList> source, int offset, int cursor,
+              bool keyboardHints)
         : source_(std::move(source)), cursor_(cursor) {
         for (int index = offset; indices.size() < 10; ++index) {
             auto *word = fixedCandidate(*source_, index);
@@ -26,7 +28,15 @@ public:
                 indices.pop_back();
                 break;
             }
-            labels_.emplace_back(std::to_string(indices.size()) + " ");
+            if (!keyboardHints) {
+                labels_.emplace_back(std::to_string(indices.size()) + " ");
+            } else if (word->hasCustomLabel()) {
+                labels_.push_back(word->customLabel());
+            } else {
+                // Keep the engine's selection modifiers and original numbering.
+                labels_.push_back(
+                    index < source_->size() ? source_->label(index) : Text());
+            }
         }
     }
     std::vector<int> indices;
@@ -47,12 +57,15 @@ private:
     std::vector<Text> labels_;
 };
 } // namespace
+
 void InputWindow::resetPage() {
     previousPages_.clear();
-    nativeHistory_.clear();
-    nativeTransition_ = false;
+    hintCursor_ = seekIndex_ = -1;
+    keyboardHints_ = false;
+    nativeTurn_ = NativeTurn::None;
     offset_ = selected_ = 0;
 }
+
 void InputWindow::preparePage(InputContext *ic,
                               std::shared_ptr<CandidateList> &list) {
     const auto &config = parent_->config();
@@ -75,17 +88,39 @@ void InputWindow::preparePage(InputContext *ic,
     int previousWidth = fixedWidth_;
     fixedWidth_ = *config.fixedCandidateWidth;
     fixedWidth_ = minimumWidth(ic);
-    if ((!nativeTransition_ && text != composition_) ||
+    if ((nativeTurn_ == NativeTurn::None && text != composition_) ||
         previousWidth != fixedWidth_ || !list)
         resetPage();
-    nativeTransition_ = false;
+    // prev() may replace the list. Only the new native page knows its size.
+    if (nativeTurn_ == NativeTurn::Previous && list && !list->toBulk()) {
+        seekIndex_ = list->size() - 1;
+    }
+    nativeTurn_ = NativeTurn::None;
     composition_ = text;
     if (!list)
         return;
-    auto view = std::make_shared<FixedPage>(list, offset_, selected_);
+    const auto *entry = parent_->instance()->inputMethodEntry(ic);
+    keyboardHints_ = entry && entry->isKeyboard() && list->toCursorMovable();
+    if (keyboardHints_) {
+        const auto *bulk = list->toBulkCursor();
+        int cursor = bulk ? bulk->globalCursorIndex() : list->cursorIndex();
+        if (cursor != hintCursor_) {
+            // Tab, Shift+Tab and user-defined bindings are handled by the
+            // engine. Locate its cursor in the same pages we actually paint.
+            hintCursor_ = seekIndex_ = cursor;
+            if (cursor < offset_) {
+                previousPages_.clear();
+                offset_ = 0;
+            }
+        }
+    }
+    auto view =
+        std::make_shared<FixedPage>(list, offset_, selected_, keyboardHints_);
     if (!view->size()) {
-        resetPage();
-        view = std::make_shared<FixedPage>(list, 0, 0);
+        offset_ = selected_ = 0;
+        previousPages_.clear();
+        seekIndex_ = -1;
+        view = std::make_shared<FixedPage>(list, 0, 0, keyboardHints_);
         if (!view->size()) {
             fixedWidth_ = 0;
             return;
@@ -98,6 +133,28 @@ void InputWindow::preparePage(InputContext *ic,
     hasNext_ = moreInList_ || (native && native->hasNext());
     list = std::move(view);
 }
+
+void InputWindow::advanceOffset() {
+    previousPages_.push_back(offset_);
+    offset_ = indices_.at(nCandidates_ - 1) + 1;
+}
+
+// A native page can contain several visual pages. Measure them with the
+// normal layout pass so proportional fonts, labels and placeholders count.
+// Each step advances within the current list, never the engine's page.
+bool InputWindow::advanceToTarget() {
+    if (seekIndex_ < 0) {
+        return false;
+    }
+    if (fixedWidth_ && visible_ && nCandidates_ && moreInList_ &&
+        indices_[nCandidates_ - 1] < seekIndex_) {
+        advanceOffset();
+        return true;
+    }
+    seekIndex_ = -1;
+    return false;
+}
+
 void InputWindow::turnPage(bool back, bool last) {
     auto *ic = inputContext_.get();
     if (!ic || !nCandidates_ || (back ? !hasPrev_ : !hasNext_))
@@ -111,30 +168,20 @@ void InputWindow::turnPage(bool back, bool last) {
         offset_ = previousPages_.back();
         previousPages_.pop_back();
     } else if (!back && moreInList_) {
-        previousPages_.push_back(offset_);
-        offset_ = indices_.at(nCandidates_ - 1) + 1;
+        advanceOffset();
     } else if (native) {
-        nativeTransition_ = true;
+        nativeTurn_ = back ? NativeTurn::Previous : NativeTurn::Next;
+        previousPages_.clear();
+        offset_ = 0;
         if (back) {
-            offset_ = 0;
-            previousPages_.clear();
-            if (!nativeHistory_.empty()) {
-                previousPages_ = std::move(nativeHistory_.back());
-                nativeHistory_.pop_back();
-                offset_ = previousPages_.back();
-                previousPages_.pop_back();
-            }
             native->prev();
         } else {
-            previousPages_.push_back(offset_);
-            nativeHistory_.push_back(std::move(previousPages_));
-            previousPages_.clear();
-            offset_ = 0;
             native->next();
         }
     }
     ic->updateUserInterface(UserInterfaceComponent::InputPanel);
 }
+
 void InputWindow::choose(int index) {
     auto *ic = inputContext_.get();
     if (!ic || index < 0 || index >= int(nCandidates_))
@@ -147,15 +194,16 @@ void InputWindow::choose(int index) {
         word->select(ic);
     }
 }
+
 void InputWindow::fixedKey(KeyEvent &e) {
     auto *ic = inputContext_.get();
-    if (!fixedWidth_ || !visible_ || !nCandidates_ || !ic ||
+    if (keyboardHints_ || !fixedWidth_ || !visible_ || !nCandidates_ || !ic ||
         ic != e.inputContext() || !ic->hasFocus() || e.isRelease() ||
         *parent_->config().widthMode != CandidateWidthMode::Fixed ||
         !ic->inputPanel().candidateList())
         return;
     auto key = e.key();
-    if (key.states() || parent_->suspended())
+    if (key.isModifier() || key.states() || parent_->suspended())
         return;
     auto sym = key.sym();
     if (sym >= FcitxKey_KP_1 && sym <= FcitxKey_KP_9)
@@ -184,6 +232,7 @@ void InputWindow::fixedKey(KeyEvent &e) {
     }
     e.filterAndAccept();
 }
+
 void InputWindow::fitPage() {
     auto &theme = parent_->theme();
     auto &panel = *theme.inputPanel;
@@ -223,6 +272,13 @@ void InputWindow::fitPage() {
     moreInList_ |= count < int(nCandidates_);
     hasNext_ |= moreInList_;
     nCandidates_ = count;
-    candidateIndex_ = selected_ = std::min(selected_, count - 1);
+    if (keyboardHints_) {
+        auto end = indices_.begin() + count;
+        auto it = std::find(indices_.begin(), end, hintCursor_);
+        candidateIndex_ = it == end ? -1 : int(it - indices_.begin());
+    } else if (seekIndex_ < 0 || !moreInList_) {
+        // Up targets the last item. Intermediate pages may be shorter.
+        candidateIndex_ = selected_ = std::min(selected_, count - 1);
+    }
 }
 } // namespace fcitx::classicui

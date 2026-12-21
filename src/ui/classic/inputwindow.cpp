@@ -349,6 +349,14 @@ void InputWindow::setTextToLayout(
 }
 
 std::pair<int, int> InputWindow::update(InputContext *inputContext) {
+    auto size = layoutPage(inputContext);
+    while (advanceToTarget()) {
+        size = layoutPage(inputContext);
+    }
+    return size;
+}
+
+std::pair<int, int> InputWindow::layoutPage(InputContext *inputContext) {
     if (!inputContext || inputContext_.get() != inputContext) {
         fixedWidth_ = 0;
         resetPage();
@@ -491,10 +499,11 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
     if (fixedWidth_ && visible_) {
         width = fixedWidth_;
     } else if (*parent_->config().widthMode == CandidateWidthMode::Smooth) {
-        const bool horizontal =
-            layoutHint_ == CandidateLayoutHint::Horizontal ||
-            (layoutHint_ != CandidateLayoutHint::Vertical &&
-             !*parent_->config().verticalCandidateList);
+        const auto hint =
+            candidateList ? layoutHint_ : CandidateLayoutHint::NotSet;
+        const bool horizontal = hint == CandidateLayoutHint::Horizontal ||
+                                (hint != CandidateLayoutHint::Vertical &&
+                                 !*parent_->config().verticalCandidateList);
         if (visible_ && horizontal &&
             (nCandidates_ || !preedit.empty() ||
              !inputPanel.clientPreedit().empty())) {

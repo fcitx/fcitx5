@@ -169,9 +169,13 @@ protected:
     int fixedWidth_ = 0;
     int offset_ = 0;
     std::vector<int> indices_;
-    std::vector<std::vector<int>> nativeHistory_;
+    // Keyboard hints own their shortcuts and may have no selection.
+    bool keyboardHints_ = false;
+    int hintCursor_ = -1;
+    int seekIndex_ = -1;
     bool moreInList_ = false;
-    bool nativeTransition_ = false;
+    enum class NativeTurn { None, Previous, Next };
+    NativeTurn nativeTurn_ = NativeTurn::None;
     int menuOffset(size_t index) const {
         return fixedWidth_ && index < indices_.size()
                    ? indices_[index] - int(index)
@@ -181,6 +185,9 @@ protected:
     std::vector<int> previousPages_;
     std::string composition_;
     std::unique_ptr<HandlerTableEntryBase> keyHandler_;
+    std::pair<int, int> layoutPage(InputContext *inputContext);
+    bool advanceToTarget();
+    void advanceOffset();
     void resetPage();
     void turnPage(bool back, bool last = false);
     void choose(int index);
