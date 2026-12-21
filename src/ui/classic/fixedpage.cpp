@@ -117,10 +117,7 @@ void InputWindow::preparePage(InputContext *ic,
          (text != composition_ || pageSource_.lock() != list)) ||
         previousWidth != fixedWidth_ || !list)
         resetPage();
-    // prev() may replace the list. Only the new native page knows its size.
-    if (nativeTurn_ == NativeTurn::Previous && list && !list->toBulk()) {
-        seekIndex_ = list->size() - 1;
-    }
+    const bool previous = nativeTurn_ == NativeTurn::Previous;
     nativeTurn_ = NativeTurn::None;
     if (!list)
         return;
@@ -128,8 +125,9 @@ void InputWindow::preparePage(InputContext *ic,
     // QuickPhrase can run over any input method. Its prompt is in auxUp
     // and its selection keys address only the current native page.
     auto *common = dynamic_cast<CommonCandidateList *>(list.get());
-    bool engineKeys = (common && !panel.auxUp().empty()) ||
-                      (entry && entry->isKeyboard() && list->toCursorMovable());
+    const bool temporary = common && !panel.auxUp().empty();
+    bool engineKeys =
+        temporary || (entry && entry->isKeyboard() && list->toCursorMovable());
     auto *native = engineKeys || !list->toBulk() ? list->toPageable() : nullptr;
     int page = engineKeys && native ? native->currentPage() : -1;
     if (page != nativePage_ || engineKeys != engineKeys_) {
@@ -150,6 +148,11 @@ void InputWindow::preparePage(InputContext *ic,
                 offset_ = 0;
             }
         }
+    }
+    // prev() can replace the list or reset its cursor to the first item.
+    // Seek after both the page reset and cursor tracking, using the new size.
+    if (previous && (temporary || !list->toBulk())) {
+        seekIndex_ = list->size() - 1;
     }
     auto view =
         std::make_shared<FixedPage>(*list, offset_, selected_, engineKeys_);
@@ -364,6 +367,20 @@ void InputWindow::fitPage() {
         auto end = indices_.begin() + count;
         auto it = std::find(indices_.begin(), end, hintCursor_);
         candidateIndex_ = it == end ? -1 : int(it - indices_.begin());
+        // QuickPhrase handles Space itself. When paging hides its cursor,
+        // select the first visible word, but never during a layout-only seek
+        // or for keyboard hints (which also support an unselected cursor).
+        if (candidateIndex_ < 0 && hintCursor_ >= 0 && count &&
+            (seekIndex_ < 0 || !moreInList_)) {
+            auto source = pageSource_.lock();
+            auto *common = dynamic_cast<CommonCandidateList *>(source.get());
+            auto *ic = inputContext_.get();
+            if (common && ic && !ic->inputPanel().auxUp().empty()) {
+                common->setCursorIndex(indices_.front());
+                hintCursor_ = indices_.front();
+                candidateIndex_ = 0;
+            }
+        }
     } else if (seekIndex_ < 0 || !moreInList_) {
         // Up targets the last item. Intermediate pages may be shorter.
         candidateIndex_ = selected_ = std::min(selected_, count - 1);
