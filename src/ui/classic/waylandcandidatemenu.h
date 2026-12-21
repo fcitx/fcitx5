@@ -29,7 +29,7 @@ public:
     WaylandCandidateMenu(WaylandUI *ui, WaylandWindow *parentWindow);
 
     bool show(InputContext *inputContext, size_t candidateIndex,
-              const Rect &anchor);
+              const Rect &anchor, int offset);
     void clear();
     bool visible() const { return visible_; }
     auto &hidden() { return hidden_; }

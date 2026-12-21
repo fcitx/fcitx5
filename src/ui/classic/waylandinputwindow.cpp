@@ -182,7 +182,8 @@ void WaylandInputWindow::clearCandidateMenu() {
 
 bool WaylandInputWindow::showCandidateMenu(size_t candidateIndex,
                                            const Rect &anchor) {
-    if (!candidateMenu_->show(inputContext_.get(), candidateIndex, anchor)) {
+    if (!candidateMenu_->show(inputContext_.get(), candidateIndex, anchor,
+                              menuOffset(candidateIndex))) {
         return false;
     }
     setMenuCandidateIndex(static_cast<int>(candidateIndex));

@@ -156,9 +156,10 @@ void WaylandCandidateMenu::clear() {
 }
 
 bool WaylandCandidateMenu::show(InputContext *inputContext,
-                                size_t candidateIndex, const Rect &anchor) {
+                                size_t candidateIndex, const Rect &anchor,
+                                int offset) {
     clear();
-    if (!menu_.show(inputContext, candidateIndex)) {
+    if (!menu_.show(inputContext, candidateIndex, offset)) {
         return false;
     }
     if (!createSubsurface()) {

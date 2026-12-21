@@ -37,6 +37,7 @@ public:
         TrackableObjectReference<InputContext> inputContext;
         std::weak_ptr<CandidateList> candidateList;
         size_t candidateIndex;
+        int offset;
         int id;
 
         void activate() const;
@@ -45,7 +46,7 @@ public:
     explicit CandidateMenu(ClassicUI *parent);
     void setFontDPI(int dpi);
     PangoContext *fontContext() const { return context_.get(); }
-    bool show(InputContext *inputContext, size_t candidateIndex);
+    bool show(InputContext *inputContext, size_t candidateIndex, int offset);
     void clear();
     bool hover(int x, int y);
     std::optional<Selection> selectionAt(int x, int y) const;
@@ -65,6 +66,7 @@ private:
     TrackableObjectReference<InputContext> inputContext_;
     std::weak_ptr<CandidateList> candidateList_;
     size_t candidateIndex_ = 0;
+    int offset_ = -1;
     std::vector<CandidateAction> actions_;
     int hoveredIndex_ = -1;
     bool visible_ = false;

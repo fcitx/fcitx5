@@ -23,6 +23,7 @@
 #include "fcitx/misc_p.h"
 #include "candidatemenulayout.h"
 #include "classicui.h"
+#include "fixedcandidate.h"
 #include "theme.h"
 
 namespace fcitx::classicui {
@@ -49,7 +50,14 @@ void CandidateMenu::clear() {
     hoveredIndex_ = -1;
 }
 
-bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
+static const CandidateWord *menuWord(CandidateList &list, size_t index,
+                                     int offset) {
+    if (offset < 0)
+        return nthCandidateIgnorePlaceholder(list, index);
+    return fixedCandidate(list, offset + index);
+}
+bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
+                         int offset) {
     clear();
     if (!inputContext || !context_ || !layout_) {
         return false;
@@ -60,7 +68,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
     }
 
     const CandidateWord *candidate =
-        nthCandidateIgnorePlaceholder(*candidateList, candidateIndex);
+        menuWord(*candidateList, candidateIndex, offset);
     auto *actionable = candidateList->toActionable();
     if (!candidate || !actionable || !actionable->hasAction(*candidate)) {
         return false;
@@ -134,6 +142,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
     inputContext_ = inputContext->watch();
     candidateList_ = candidateList;
     candidateIndex_ = candidateIndex;
+    offset_ = offset;
     actions_ = std::move(actions);
     visible_ = true;
     return true;
@@ -164,6 +173,7 @@ CandidateMenu::selectionAt(int x, int y) const {
         .inputContext = inputContext_,
         .candidateList = candidateList_,
         .candidateIndex = candidateIndex_,
+        .offset = offset_,
         .id = actions_[index].id(),
     };
 }
@@ -178,7 +188,7 @@ void CandidateMenu::Selection::activate() const {
         return;
     }
     const auto *candidate =
-        nthCandidateIgnorePlaceholder(*currentCandidateList, candidateIndex);
+        menuWord(*currentCandidateList, candidateIndex, offset);
     if (!candidate) {
         return;
     }

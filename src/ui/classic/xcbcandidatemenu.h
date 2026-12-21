@@ -21,7 +21,7 @@ class XCBCandidateMenu : public XCBWindow {
 public:
     explicit XCBCandidateMenu(XCBUI *ui);
     bool show(InputContext *inputContext, size_t candidateIndex,
-              const Rect &anchor);
+              const Rect &anchor, int offset);
     void hide();
     void raise();
     bool visible() const { return visible_; }

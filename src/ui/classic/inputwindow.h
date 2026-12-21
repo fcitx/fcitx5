@@ -26,12 +26,14 @@
 #include <yoga/YGNode.h>
 #include <yoga/Yoga.h>
 #include "fcitx-utils/event.h"
+#include "fcitx-utils/handlertable.h"
 #include "fcitx-utils/macros.h"
 #include "fcitx-utils/misc.h"
 #include "fcitx-utils/rect.h"
 #include "fcitx-utils/textformatflags.h"
 #include "fcitx-utils/trackableobject.h"
 #include "fcitx/candidatelist.h"
+#include "fcitx/event.h"
 #include "fcitx/inputcontext.h"
 #include "fcitx/text.h"
 #include "common.h"
@@ -164,9 +166,32 @@ protected:
     int candidateIndex_ = -1;
     CandidateLayoutHint layoutHint_ = CandidateLayoutHint::NotSet;
     int hoverIndex_ = -1;
+    int fixedWidth_ = 0;
+    int offset_ = 0;
+    std::vector<int> indices_;
+    std::vector<std::vector<int>> nativeHistory_;
+    bool moreInList_ = false;
+    bool nativeTransition_ = false;
+    int menuOffset(size_t index) const {
+        return fixedWidth_ && index < indices_.size()
+                   ? indices_[index] - int(index)
+                   : -1;
+    }
+    int selected_ = 0;
+    std::vector<int> previousPages_;
+    std::string composition_;
+    std::unique_ptr<HandlerTableEntryBase> keyHandler_;
+    void resetPage();
+    void turnPage(bool back, bool last = false);
+    void choose(int index);
+    void fixedKey(KeyEvent &key);
+    void fitPage();
+    void preparePage(InputContext *ic, std::shared_ptr<CandidateList> &list);
 
     virtual void drawFrame(InputContext *ic, int width, int height) = 0;
-    virtual int minimumWidth(InputContext *) const { return 480; }
+    virtual int minimumWidth(InputContext *) const {
+        return fixedWidth_ ? fixedWidth_ : 480;
+    }
 
 private:
     void resetSize();

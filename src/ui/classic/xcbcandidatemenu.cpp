@@ -32,10 +32,10 @@ XCBCandidateMenu::XCBCandidateMenu(XCBUI *ui)
           ui->displayName(), "_KDE_NET_WM_BLUR_BEHIND_REGION", false)) {}
 
 bool XCBCandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
-                            const Rect &anchor) {
+                            const Rect &anchor, int offset) {
     hide();
     ui_->fontOption().setupPangoContext(menu_.fontContext());
-    if (!menu_.show(inputContext, candidateIndex)) {
+    if (!menu_.show(inputContext, candidateIndex, offset)) {
         return false;
     }
     setScale(scaleForDPI(ui_->dpiByPosition(anchor.left(), anchor.top())));
