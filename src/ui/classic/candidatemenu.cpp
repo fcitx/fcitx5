@@ -23,6 +23,7 @@
 #include "fcitx/misc_p.h"
 #include "candidatemenulayout.h"
 #include "classicui.h"
+#include "fixedcandidate.h"
 #include "theme.h"
 
 namespace fcitx::classicui {
@@ -49,7 +50,16 @@ void CandidateMenu::clear() {
     hoveredIndex_ = -1;
 }
 
-bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
+static const CandidateWord *menuWord(CandidateList &list,
+                                     CandidatePosition position) {
+    if (position.kind == CandidatePosition::Visible)
+        return nthCandidateIgnorePlaceholder(list, position.index);
+    return fixedCandidate(list, position.index,
+                          position.kind == CandidatePosition::Page);
+}
+
+bool CandidateMenu::show(InputContext *inputContext,
+                         CandidatePosition position) {
     clear();
     if (!inputContext || !context_ || !layout_) {
         return false;
@@ -59,8 +69,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
         return false;
     }
 
-    const CandidateWord *candidate =
-        nthCandidateIgnorePlaceholder(*candidateList, candidateIndex);
+    const CandidateWord *candidate = menuWord(*candidateList, position);
     auto *actionable = candidateList->toActionable();
     if (!candidate || !actionable || !actionable->hasAction(*candidate)) {
         return false;
@@ -133,7 +142,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
     layoutGeometry_.update(style, items);
     inputContext_ = inputContext->watch();
     candidateList_ = candidateList;
-    candidateIndex_ = candidateIndex;
+    position_ = position;
     actions_ = std::move(actions);
     visible_ = true;
     return true;
@@ -163,7 +172,7 @@ CandidateMenu::selectionAt(int x, int y) const {
     return Selection{
         .inputContext = inputContext_,
         .candidateList = candidateList_,
-        .candidateIndex = candidateIndex_,
+        .position = position_,
         .id = actions_[index].id(),
     };
 }
@@ -177,8 +186,7 @@ void CandidateMenu::Selection::activate() const {
     if (!currentCandidateList || currentCandidateList != candidateList.lock()) {
         return;
     }
-    const auto *candidate =
-        nthCandidateIgnorePlaceholder(*currentCandidateList, candidateIndex);
+    const auto *candidate = menuWord(*currentCandidateList, position);
     if (!candidate) {
         return;
     }

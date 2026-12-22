@@ -28,7 +28,7 @@ class WaylandCandidateMenu {
 public:
     WaylandCandidateMenu(WaylandUI *ui, WaylandWindow *parentWindow);
 
-    bool show(InputContext *inputContext, size_t candidateIndex,
+    bool show(InputContext *inputContext, CandidatePosition position,
               const Rect &anchor);
     void clear();
     bool visible() const { return visible_; }

@@ -53,7 +53,9 @@ void XCBInputWindow::clearCandidateMenu() {
 
 bool XCBInputWindow::showCandidateMenu(size_t candidateIndex,
                                        const Rect &anchor) {
-    if (!candidateMenu_->show(inputContext_.get(), candidateIndex, anchor)) {
+    auto position = menuPosition(candidateIndex);
+    if (!position ||
+        !candidateMenu_->show(inputContext_.get(), *position, anchor)) {
         return false;
     }
     setMenuCandidateIndex(static_cast<int>(candidateIndex));
@@ -219,6 +221,22 @@ void XCBInputWindow::update(InputContext *inputContext) {
         return;
     }
 
+    drawFrame(inputContext, width, height);
+    if (!oldVisible) {
+        xcb_map_window(ui_->connection(), wid_);
+    }
+}
+
+int XCBInputWindow::minimumWidth(InputContext *ic) const {
+    int width = InputWindow::minimumWidth(ic);
+    if (const auto *screen = getClosestScreen(ic->cursorRect())) {
+        width = std::min(width, int(logicalFromPhysical(screen->width())));
+    }
+    return width;
+}
+
+void XCBInputWindow::drawFrame(InputContext *inputContext, int width,
+                               int height) {
     auto oldPhysicalWidth = physicalWidth_;
     auto oldPhysicalHeight = physicalHeight_;
     resize(width, height);
@@ -263,9 +281,6 @@ void XCBInputWindow::update(InputContext *inputContext) {
 
     updatePosition(inputContext);
     repaint();
-    if (!oldVisible) {
-        xcb_map_window(ui_->connection(), wid_);
-    }
 }
 
 bool XCBInputWindow::filterEvent(xcb_generic_event_t *event) {

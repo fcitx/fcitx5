@@ -346,11 +346,36 @@ void InputWindow::setTextToLayout(
 }
 
 std::pair<int, int> InputWindow::update(InputContext *inputContext) {
+    auto size = layoutPage(inputContext);
+    while (advanceToTarget()) {
+        size = layoutPage(inputContext);
+    }
+    if (!visible_ || !fixedWidth_ || !nCandidates_ || engineKeys_) {
+        keyHandler_.reset();
+    } else if (!keyHandler_) {
+        keyHandler_ = parent_->instance()->watchEvent(
+            EventType::InputContextKeyEvent, EventWatcherPhase::PreInputMethod,
+            [this](Event &event) { fixedKey(static_cast<KeyEvent &>(event)); });
+    }
+    return size;
+}
+
+std::pair<int, int> InputWindow::layoutPage(InputContext *inputContext) {
+    if (!inputContext || inputContext_.get() != inputContext) {
+        fixedWidth_ = 0;
+        resetPage();
+    }
+    if (targetWidth_ &&
+        (!inputContext || inputContext_.get() != inputContext ||
+         *parent_->config().widthMode != CandidateWidthMode::Smooth)) {
+        resetSize();
+    }
     hoverIndex_ = -1;
     menuCandidateIndex_ = -1;
     if ((parent_->suspended() &&
          parent_->instance()->currentUI() != "kimpanel") ||
         !inputContext) {
+        resetSize();
         visible_ = false;
         return {0, 0};
     }
@@ -391,6 +416,7 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
     setTextToLayout(inputContext, lowerLayout_.get(), nullptr, nullptr,
                     {auxDown});
 
+    preparePage(inputContext, candidateList);
     if (candidateList) {
         // Count non-placeholder candidates.
         int count = 0;
@@ -417,7 +443,7 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
                 candidateIndex_ = localIndex;
             }
 
-            Text labelText = candidate.hasCustomLabel()
+            Text labelText = !fixedWidth_ && candidate.hasCustomLabel()
                                  ? candidate.customLabel()
                                  : candidateList->label(i);
 
@@ -451,7 +477,7 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
         if (auto *pageable = candidateList->toPageable()) {
             hasPrev_ = pageable->hasPrev();
             hasNext_ = pageable->hasNext();
-        } else {
+        } else if (!fixedWidth_) {
             hasPrev_ = false;
             hasNext_ = false;
         }
@@ -474,7 +500,73 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
             visible_ = false;
         }
     }
+    if (fixedWidth_ && visible_) {
+        width = fixedWidth_;
+    } else if (*parent_->config().widthMode == CandidateWidthMode::Smooth) {
+        const auto hint =
+            candidateList ? layoutHint_ : CandidateLayoutHint::NotSet;
+        const bool horizontal = hint == CandidateLayoutHint::Horizontal ||
+                                (hint != CandidateLayoutHint::Vertical &&
+                                 !*parent_->config().verticalCandidateList);
+        if (visible_ && horizontal &&
+            (nCandidates_ || !preedit.empty() ||
+             !inputPanel.clientPreedit().empty())) {
+            stabilizeSize(width, height);
+        } else {
+            resetSize();
+        }
+    }
     return {width, height};
+}
+
+void InputWindow::resetSize() {
+    targetWidth_ = startWidth_ = stableHeight_ = 0;
+    if (frameTimer_) {
+        frameTimer_->setEnabled(false);
+    }
+}
+
+// Keep the widest row until the composition ends. Only animate the edge,
+// using the already laid out candidates so key handling never waits on a frame.
+void InputWindow::stabilizeSize(int &width, int &height) {
+    const auto time = now(CLOCK_MONOTONIC);
+    stableHeight_ = height = std::max(height, stableHeight_);
+    if (!targetWidth_) {
+        targetWidth_ = startWidth_ =
+            std::max(width, minimumWidth(inputContext_.get()));
+    } else if (width > targetWidth_) {
+        startWidth_ = frameWidth(time);
+        startTime_ = time;
+        targetWidth_ = width;
+        if (!frameTimer_) {
+            frameTimer_ = parent_->instance()->eventLoop().addTimeEvent(
+                CLOCK_MONOTONIC, 0, 500, [this](EventSourceTime *, uint64_t) {
+                    auto *ic = inputContext_.get();
+                    if (visible_ && ic && ic->hasFocus() && targetWidth_ &&
+                        *parent_->config().widthMode ==
+                            CandidateWidthMode::Smooth) {
+                        drawFrame(ic, frameWidth(now(CLOCK_MONOTONIC)),
+                                  stableHeight_);
+                    } else {
+                        resetSize();
+                    }
+                    return true;
+                });
+        }
+    }
+    width = frameWidth(time);
+}
+
+int InputWindow::frameWidth(uint64_t time) {
+    constexpr uint64_t duration = 80000;
+    const auto elapsed = time - startTime_;
+    if (startWidth_ == targetWidth_ || elapsed >= duration) {
+        return targetWidth_;
+    }
+    frameTimer_->setTime(time + std::min<uint64_t>(12000, duration - elapsed));
+    frameTimer_->setOneShot();
+    const double t = 1.0 - double(elapsed) / duration;
+    return targetWidth_ - std::lround((targetWidth_ - startWidth_) * t * t * t);
 }
 
 std::pair<unsigned int, unsigned int> InputWindow::sizeHint() {
@@ -509,6 +601,8 @@ std::pair<unsigned int, unsigned int> InputWindow::sizeHint() {
     }
     pango_font_description_free(fontDesc);
 
+    if (fixedWidth_ && nCandidates_)
+        fitPage();
     // Update yoga layout to calculate dimensions
     updateYogaLayout();
 
@@ -548,6 +642,31 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
         float upperLeft = absolute<YGNodeLayoutGetLeft>(upperTextNode_);
         float upperTop = absolute<YGNodeLayoutGetTop>(upperTextNode_);
 
+        cairo_save(cr);
+        if (fixedWidth_) {
+            int available =
+                std::max(4, int(width) - int(upperLeft) - *margin.marginRight -
+                                *textMargin.marginRight);
+            cairo_rectangle(cr, upperLeft, 0, available, height);
+            cairo_clip(cr);
+            if (cursor_ >= 0) {
+                PangoRectangle caret;
+                pango_layout_get_cursor_pos(upperLayout_.get(), cursor_, &caret,
+                                            nullptr);
+                // Start at a whole glyph when scrolling a long composition.
+                const int delta = caret.x - (available - 3) * PANGO_SCALE;
+                if (delta > 0) {
+                    int index = 0, trailing = 0;
+                    PangoRectangle start;
+                    pango_layout_xy_to_index(upperLayout_.get(), delta, 0,
+                                             &index, &trailing);
+                    pango_layout_index_to_pos(upperLayout_.get(), index,
+                                              &start);
+                    upperLeft -= PANGO_PIXELS_CEIL(
+                        start.x < delta ? start.x + start.width : start.x);
+                }
+            }
+        }
         renderLayout(cr, upperLayout_.get(), upperLeft, upperTop);
 
         PangoRectangle pos;
@@ -563,6 +682,7 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
             cairo_stroke(cr);
             cairo_restore(cr);
         }
+        cairo_restore(cr);
     }
 
     // Use yoga-based positioning for lower layout
@@ -708,9 +828,16 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
                         next.height();
                 break;
             }
-            nextRegion_.setPosition(absolute<YGNodeLayoutGetLeft>(buttonNode_) +
-                                        prev.width(),
-                                    nextY);
+            // Move page controls and their hit regions together.
+            int buttonLeft = absolute<YGNodeLayoutGetLeft>(buttonNode_);
+            if (fixedWidth_) {
+                buttonLeft = fixedWidth_ - *margin.marginRight - prev.width() -
+                             next.width();
+            } else if (targetWidth_) {
+                const int naturalWidth = YGNodeLayoutGetWidth(rootNode_.get());
+                buttonLeft += std::max(0, int(width) - naturalWidth);
+            }
+            nextRegion_.setPosition(buttonLeft + prev.width(), nextY);
             nextRegion_.setSize(next.width(), next.height());
             cairo_translate(cr, nextRegion_.left(), nextRegion_.top());
 
@@ -724,8 +851,7 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
             theme.paint(cr, *theme.inputPanel->next, alpha);
             cairo_restore(cr);
             cairo_save(cr);
-            prevRegion_.setPosition(absolute<YGNodeLayoutGetLeft>(buttonNode_),
-                                    prevY);
+            prevRegion_.setPosition(buttonLeft, prevY);
             prevRegion_.setSize(prev.width(), prev.height());
             cairo_translate(cr, prevRegion_.left(), prevRegion_.top());
             shrink(prevRegion_, *theme.inputPanel->prev->clickMargin);
@@ -746,6 +872,15 @@ void InputWindow::paint(cairo_t *cr, double width, double height) {
 }
 
 void InputWindow::click(int x, int y) {
+    if (fixedWidth_) {
+        if (prevRegion_.contains(x, y))
+            turnPage(true);
+        else if (nextRegion_.contains(x, y))
+            turnPage(false);
+        else
+            choose(candidateIndexAt(x, y));
+        return;
+    }
     auto *inputContext = inputContext_.get();
     if (!inputContext) {
         return;
@@ -787,6 +922,10 @@ void InputWindow::wheel(bool up) {
     }
     const auto candidateList = inputContext->inputPanel().candidateList();
     if (!candidateList) {
+        return;
+    }
+    if (fixedWidth_) {
+        turnPage(up);
         return;
     }
     if (auto *pageable = candidateList->toPageable()) {

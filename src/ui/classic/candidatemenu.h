@@ -19,6 +19,7 @@
 #include "fcitx/candidateaction.h"
 #include "candidatemenulayout.h"
 #include "common.h"
+#include "fixedcandidate.h"
 
 namespace fcitx {
 class CandidateList;
@@ -36,7 +37,7 @@ public:
     struct Selection {
         TrackableObjectReference<InputContext> inputContext;
         std::weak_ptr<CandidateList> candidateList;
-        size_t candidateIndex;
+        CandidatePosition position;
         int id;
 
         void activate() const;
@@ -45,7 +46,7 @@ public:
     explicit CandidateMenu(ClassicUI *parent);
     void setFontDPI(int dpi);
     PangoContext *fontContext() const { return context_.get(); }
-    bool show(InputContext *inputContext, size_t candidateIndex);
+    bool show(InputContext *inputContext, CandidatePosition position);
     void clear();
     bool hover(int x, int y);
     std::optional<Selection> selectionAt(int x, int y) const;
@@ -64,7 +65,7 @@ private:
     CandidateMenuLayout layoutGeometry_;
     TrackableObjectReference<InputContext> inputContext_;
     std::weak_ptr<CandidateList> candidateList_;
-    size_t candidateIndex_ = 0;
+    CandidatePosition position_;
     std::vector<CandidateAction> actions_;
     int hoveredIndex_ = -1;
     bool visible_ = false;

@@ -124,10 +124,20 @@ struct MenuFontAnnotation : private FontAnnotation, private ToolTipAnnotation {
     }
 };
 
+enum class CandidateWidthMode { Adaptive, Smooth, Fixed };
+FCITX_CONFIG_ENUM_NAME_WITH_I18N(CandidateWidthMode, N_("Adaptive"),
+                                 N_("Smooth Expansion"), N_("Fixed Width"));
+
 FCITX_CONFIGURATION(
     ClassicUIConfig,
     Option<bool> verticalCandidateList{this, "Vertical Candidate List",
                                        _("Vertical Candidate List"), false};
+    OptionWithAnnotation<CandidateWidthMode, CandidateWidthModeI18NAnnotation>
+        widthMode{this, "CandidateWidthMode", _("Candidate Window Width Mode"),
+                  CandidateWidthMode::Adaptive};
+    Option<int, IntConstrain> fixedCandidateWidth{this, "FixedCandidateWidth",
+                                                  _("Candidate Window Width"),
+                                                  480, IntConstrain(200, 2048)};
     Option<bool> useWheelForPaging{
         this, "WheelForPaging", _("Use mouse wheel to go to prev or next page"),
         true};

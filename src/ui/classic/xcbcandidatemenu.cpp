@@ -31,11 +31,11 @@ XCBCandidateMenu::XCBCandidateMenu(XCBUI *ui)
       atomBlur_(ui->parent()->xcb()->call<IXCBModule::atom>(
           ui->displayName(), "_KDE_NET_WM_BLUR_BEHIND_REGION", false)) {}
 
-bool XCBCandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
-                            const Rect &anchor) {
+bool XCBCandidateMenu::show(InputContext *inputContext,
+                            CandidatePosition position, const Rect &anchor) {
     hide();
     ui_->fontOption().setupPangoContext(menu_.fontContext());
-    if (!menu_.show(inputContext, candidateIndex)) {
+    if (!menu_.show(inputContext, position)) {
         return false;
     }
     setScale(scaleForDPI(ui_->dpiByPosition(anchor.left(), anchor.top())));
