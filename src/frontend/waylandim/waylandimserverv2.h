@@ -79,6 +79,34 @@ private:
         uint32_t mod3_mask = 0;
         uint32_t mod4_mask = 0;
         uint32_t mod5_mask = 0;
+
+        uint32_t activeModMask() const {
+            return shift_mask | control_mask | mod1_mask | mod3_mask |
+                   mod4_mask | mod5_mask;
+        }
+
+        uint32_t toWlModifiers(KeyStates states) const {
+            uint32_t modifiers = 0;
+            if (states.test(KeyState::Shift)) {
+                modifiers |= shift_mask;
+            }
+            if (states.test(KeyState::Ctrl)) {
+                modifiers |= control_mask;
+            }
+            if (states.test(KeyState::Alt)) {
+                modifiers |= mod1_mask;
+            }
+            if (states.test(KeyState::Mod3)) {
+                modifiers |= mod3_mask;
+            }
+            if (states.test(KeyState::Super)) {
+                modifiers |= mod4_mask;
+            }
+            if (states.test(KeyState::Mod5)) {
+                modifiers |= mod5_mask;
+            }
+            return modifiers;
+        }
     } stateMask_;
 
     std::unordered_map<wayland::WlSeat *, WaylandIMInputContextV2 *> icMap_;
@@ -150,6 +178,10 @@ private:
 
     uint32_t serial_ = 0;
     uint32_t time_ = 0;
+    uint32_t modsDepressed_ = 0;
+    uint32_t modsLatched_ = 0;
+    uint32_t modsLocked_ = 0;
+    uint32_t group_ = 0;
 
     uint32_t repeatKey_ = 0;
     uint32_t repeatTime_ = 0;

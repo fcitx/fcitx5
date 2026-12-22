@@ -24,6 +24,7 @@
 #include "fcitx-utils/key.h"
 #include "fcitx-utils/keysym.h"
 #include "fcitx-utils/macros.h"
+#include "fcitx-utils/misc.h"
 #include "fcitx-utils/textformatflags.h"
 #include "fcitx-utils/unixfd.h"
 #include "fcitx-utils/utf8.h"
@@ -198,6 +199,10 @@ WaylandIMInputContextV2::WaylandIMInputContextV2(
             if (!server_->parent()->persistentVirtualKeyboard()) {
                 vk_.reset();
                 vkReady_ = false;
+                modsDepressed_ = 0;
+                modsLatched_ = 0;
+                modsLocked_ = 0;
+                group_ = 0;
             }
             surroundingText().invalidate();
             updateSurroundingTextWrapper();
@@ -207,6 +212,10 @@ WaylandIMInputContextV2::WaylandIMInputContextV2(
             if (!server_->parent()->persistentVirtualKeyboard()) {
                 vk_.reset();
                 vkReady_ = false;
+                modsDepressed_ = 0;
+                modsLatched_ = 0;
+                modsLocked_ = 0;
+                group_ = 0;
                 vk_.reset(
                     server_->virtualKeyboardManagerV1()->createVirtualKeyboard(
                         seat_.get()));
@@ -459,22 +468,21 @@ void WaylandIMInputContextV2::keymapCallback(uint32_t format, int32_t fd,
         return;
     }
 
-    server_->stateMask_.shift_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Shift");
-    server_->stateMask_.lock_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Lock");
-    server_->stateMask_.control_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Control");
-    server_->stateMask_.mod1_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Mod1");
-    server_->stateMask_.mod2_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Mod2");
-    server_->stateMask_.mod3_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Mod3");
-    server_->stateMask_.mod4_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Mod4");
-    server_->stateMask_.mod5_mask =
-        1 << xkb_keymap_mod_get_index(server_->keymap_.get(), "Mod5");
+    auto getModMask = [this](const char *name) -> uint32_t {
+        auto idx = xkb_keymap_mod_get_index(server_->keymap_.get(), name);
+        if (idx == XKB_MOD_INVALID) {
+            return 0;
+        }
+        return 1U << idx;
+    };
+    server_->stateMask_.shift_mask = getModMask("Shift");
+    server_->stateMask_.lock_mask = getModMask("Lock");
+    server_->stateMask_.control_mask = getModMask("Control");
+    server_->stateMask_.mod1_mask = getModMask("Mod1");
+    server_->stateMask_.mod2_mask = getModMask("Mod2");
+    server_->stateMask_.mod3_mask = getModMask("Mod3");
+    server_->stateMask_.mod4_mask = getModMask("Mod4");
+    server_->stateMask_.mod5_mask = getModMask("Mod5");
 
     if (keymapChanged || !vkReady_) {
         if (vk_) {
@@ -598,6 +606,11 @@ void WaylandIMInputContextV2::modifiersCallback(uint32_t /*serial*/,
         server_->modifiers_ |= KeyState::Mod5;
     }
 
+    modsDepressed_ = mods_depressed;
+    modsLatched_ = mods_latched;
+    modsLocked_ = mods_locked;
+    group_ = group;
+
     if (vkReady_) {
         vk_->modifiers(mods_depressed, mods_latched, mods_locked, group);
     }
@@ -613,11 +626,14 @@ void WaylandIMInputContextV2::sendKeyToVK(uint32_t time, const Key &key,
         return;
     }
 
-    uint32_t code = key.code() - 8;
     if (auto text = server_->mayCommitAsText(key, state)) {
         commitStringDelegate(this, *text);
         return;
     }
+    if (key.code() < 8) {
+        return;
+    }
+    uint32_t code = key.code() - 8;
     // Erase old to ensure order, and released ones can the be removed.
     pressedVKKey_.erase(code);
     if (state == WL_KEYBOARD_KEY_STATE_PRESSED &&
@@ -629,10 +645,29 @@ void WaylandIMInputContextV2::sendKeyToVK(uint32_t time, const Key &key,
 
 void WaylandIMInputContextV2::forwardKeyDelegate(InputContext * /*ic*/,
                                                  const ForwardKeyEvent &key) {
+    const uint32_t activeMask = server_->stateMask_.activeModMask();
+    const uint32_t desiredMods =
+        server_->stateMask_.toWlModifiers(key.rawKey().states());
+    const uint32_t depressed = (modsDepressed_ & ~activeMask) | desiredMods;
+    const uint32_t latched = modsLatched_ & ~activeMask;
+    bool syncModifiers = false;
+    if (!key.rawKey().isModifier()) {
+        syncModifiers = depressed != modsDepressed_ || latched != modsLatched_;
+    }
+
     uint32_t code = 0;
     if (key.rawKey().code()) {
         code = key.rawKey().code();
     } else if (auto *xkbState = server_->xkbState()) {
+        UniqueCPtr<struct xkb_state, xkb_state_unref> tempState;
+        if (syncModifiers && server_->keymap_) {
+            tempState.reset(xkb_state_new(server_->keymap_.get()));
+            if (tempState) {
+                xkb_state_update_mask(tempState.get(), depressed, latched,
+                                      modsLocked_, 0, 0, group_);
+                xkbState = tempState.get();
+            }
+        }
         auto *map = xkb_state_get_keymap(xkbState);
         auto min = xkb_keymap_min_keycode(map);
         auto max = xkb_keymap_max_keycode(map);
@@ -646,10 +681,41 @@ void WaylandIMInputContextV2::forwardKeyDelegate(InputContext * /*ic*/,
     }
 
     Key keyWithCode(key.rawKey().sym(), key.rawKey().states(), code);
+    constexpr uint32_t press = WL_KEYBOARD_KEY_STATE_PRESSED;
+    uint32_t state = press;
+    if (key.isRelease()) {
+        state = WL_KEYBOARD_KEY_STATE_RELEASED;
+    }
+    if (vkReady_) {
+        if (auto text = server_->mayCommitAsText(keyWithCode, state)) {
+            commitStringDelegate(this, *text);
+            return;
+        }
+        if (key.isRelease() && server_->mayCommitAsText(keyWithCode, press)) {
+            return;
+        }
+    }
 
-    sendKeyToVK(time_, keyWithCode,
-                key.isRelease() ? WL_KEYBOARD_KEY_STATE_RELEASED
-                                : WL_KEYBOARD_KEY_STATE_PRESSED);
+    if (!vkReady_ || code < 8) {
+        return;
+    }
+
+    struct ScopedModifierReset {
+        WaylandIMInputContextV2 *self = nullptr;
+        ~ScopedModifierReset() {
+            if (self && self->vkReady_ && self->vk_) {
+                self->vk_->modifiers(self->modsDepressed_, self->modsLatched_,
+                                     self->modsLocked_, self->group_);
+            }
+        }
+    } resetGuard;
+
+    if (syncModifiers) {
+        vk_->modifiers(depressed, latched, modsLocked_, group_);
+        resetGuard.self = this;
+    }
+
+    sendKeyToVK(time_, keyWithCode, state);
     if (!key.isRelease()) {
         sendKeyToVK(time_, keyWithCode, WL_KEYBOARD_KEY_STATE_RELEASED);
     }
