@@ -134,7 +134,9 @@ void setupDefaultLongPressConfig(LongPressConfig &config) {
             //
             // Currency
             //
-            {"$", {"¢", "€", "£", "¥", "₹", "₽", "₺", "₩", "₱", "₿"}},
+            // ₿ is the Bitcoin sign; Ӿ (U+04FE) is the sign nano.org uses for
+            // Nano (XNO).
+            {"$", {"¢", "€", "£", "¥", "₹", "₽", "₺", "₩", "₱", "₿", "Ӿ"}},
     };
     {
         auto *value = config.entries.mutableValue();
