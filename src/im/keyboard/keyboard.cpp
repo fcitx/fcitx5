@@ -760,6 +760,10 @@ bool KeyboardEngineState::handleLongPress(const KeyEvent &event) {
                                                               i++);
             }
             candidateList->setPageSize(results->size());
+            // Only ten (empty) labels exist by default, so a list longer than
+            // ten would have no label for the rest; give every entry one.
+            candidateList->setLabels(
+                std::vector<std::string>(results->size()));
             candidateList->setCursorIncludeUnselected(true);
             inputContext->inputPanel().setCandidateList(
                 std::move(candidateList));
