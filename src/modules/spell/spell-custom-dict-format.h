@@ -17,6 +17,7 @@
 #include <string_view>
 #include <vector>
 #include "fcitx-utils/charutils.h"
+#include "fcitx-utils/flags.h"
 #include "fcitx-utils/utf8.h"
 
 namespace fcitx {
@@ -25,15 +26,28 @@ inline constexpr std::string_view kSpellDictBinMagic = "FSCD0001";
 inline constexpr float kSpellDictFreqCostScale = 1024.0F;
 inline constexpr float kSpellNormalizedExactBonus = 6.5F;
 
-// Entry key retains characters stripped by normalization (e.g. '\''); skipped
-// when user input contains none of them.
-inline constexpr uint8_t kSpellWordFlagUnfolded = 1U << 0U;
-// Entry key was produced by stripping normalized characters (e.g. '\'' or ' ');
-// skipped when user input explicitly contains '\'', and receives
-// kSpellNormalizedExactBonus on an exact full-key match.
-inline constexpr uint8_t kSpellWordFlagNormalized = 1U << 1U;
-// Surface word is an inflected (non-lemma) form, e.g. plural or verb tense.
-inline constexpr uint8_t kSpellWordFlagInflected = 1U << 2U;
+// Non-delimiter characters stripped in Normalized keys that may still appear
+// in Unfolded keys when typed explicitly by the user.
+inline constexpr std::string_view kSpellFoldableChars = "'";
+
+inline constexpr bool hasSpellFoldableChar(std::string_view text) noexcept {
+    return text.find_first_of(kSpellFoldableChars) != std::string_view::npos;
+}
+
+enum class SpellWordFlag : uint8_t {
+    None = 0,
+    // Entry key retains foldable characters (kSpellFoldableChars); skipped
+    // when user input contains none of them.
+    Unfolded = 1U << 0U,
+    // Entry key was produced by stripping normalized characters (e.g. spaces
+    // or kSpellFoldableChars); skipped when user input explicitly contains
+    // foldable characters, and receives kSpellNormalizedExactBonus on an
+    // exact full-key match.
+    Normalized = 1U << 1U,
+    // Surface word is an inflected (non-lemma) form, e.g. plural or verb tense.
+    Inflected = 1U << 2U,
+};
+using SpellWordFlags = Flags<SpellWordFlag>;
 
 inline constexpr uint32_t kSpellWordOffsetBits = 20U;
 inline constexpr uint32_t kSpellWordLenBits = 7U;
@@ -56,14 +70,15 @@ static_assert(sizeof(SpellDictHeader) == 20);
 struct SpellWordRef {
     uint32_t offset;
     uint16_t len; // 0 means display word matches the RadixTrie key verbatim.
-    uint8_t flags;
+    SpellWordFlags flags;
 };
 
-inline uint32_t packSpellWordRef(uint32_t offset, uint16_t len, uint8_t flags) {
+inline uint32_t packSpellWordRef(uint32_t offset, uint16_t len,
+                                 SpellWordFlags flags) {
     return (offset & kSpellWordMaxOffset) |
            ((static_cast<uint32_t>(len) & kSpellWordMaxLen)
             << kSpellWordOffsetBits) |
-           ((static_cast<uint32_t>(flags) & kSpellWordMaxFlags)
+           ((static_cast<uint32_t>(flags.toInteger()) & kSpellWordMaxFlags)
             << (kSpellWordOffsetBits + kSpellWordLenBits));
 }
 
@@ -72,9 +87,9 @@ inline SpellWordRef unpackSpellWordRef(uint32_t packed) noexcept {
         .offset = packed & kSpellWordMaxOffset,
         .len = static_cast<uint16_t>((packed >> kSpellWordOffsetBits) &
                                      kSpellWordMaxLen),
-        .flags = static_cast<uint8_t>(
+        .flags = SpellWordFlags(static_cast<uint8_t>(
             (packed >> (kSpellWordOffsetBits + kSpellWordLenBits)) &
-            kSpellWordMaxFlags),
+            kSpellWordMaxFlags)),
     };
 }
 

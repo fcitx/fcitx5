@@ -40,22 +40,21 @@ FCITX_IMPORT_ADDON_FACTORY(staticAddon, keyboard);
 namespace {
 
 void testSpellWordRef() {
+    const SpellWordFlags expectedFlags{SpellWordFlag::Unfolded,
+                                       SpellWordFlag::Normalized,
+                                       SpellWordFlag::Inflected};
     const uint32_t packed =
-        packSpellWordRef(kSpellWordMaxOffset, kSpellWordMaxLen,
-                         kSpellWordFlagUnfolded | kSpellWordFlagNormalized |
-                             kSpellWordFlagInflected);
+        packSpellWordRef(kSpellWordMaxOffset, kSpellWordMaxLen, expectedFlags);
     const auto unpacked = unpackSpellWordRef(packed);
     FCITX_ASSERT(unpacked.offset == kSpellWordMaxOffset);
     FCITX_ASSERT(unpacked.len == kSpellWordMaxLen);
-    FCITX_ASSERT(unpacked.flags ==
-                 (kSpellWordFlagUnfolded | kSpellWordFlagNormalized |
-                  kSpellWordFlagInflected));
+    FCITX_ASSERT(unpacked.flags == expectedFlags);
 
-    const auto allFlags =
-        unpackSpellWordRef(packSpellWordRef(42, 9, kSpellWordMaxFlags));
+    const auto allFlags = unpackSpellWordRef(packSpellWordRef(
+        42, 9, SpellWordFlags(static_cast<uint8_t>(kSpellWordMaxFlags))));
     FCITX_ASSERT(allFlags.offset == 42);
     FCITX_ASSERT(allFlags.len == 9);
-    FCITX_ASSERT(allFlags.flags == kSpellWordMaxFlags);
+    FCITX_ASSERT(allFlags.flags.toInteger() == kSpellWordMaxFlags);
 }
 
 void testRadixTrie() {
@@ -422,7 +421,38 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
                      resDelimPhrase[0].second == "hello-there are");
 
         auto resCus = hintXx("cus");
-        FCITX_ASSERT(!resCus.empty() && resCus[0] == "customers");
+        FCITX_ASSERT(resCus.size() >= 3 && resCus[0] == "customers" &&
+                     resCus[1] == "customer" && resCus[2] == "custom");
+
+        auto resCusNoInflect = spell->call<ISpell::hintWithOptions>(
+            "xx", SpellProvider::Custom, "cus", 2,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(resCusNoInflect.size() == 2 &&
+                     resCusNoInflect[0].first == "customer" &&
+                     resCusNoInflect[0].second == "customer" &&
+                     resCusNoInflect[1].first == "custom" &&
+                     resCusNoInflect[1].second == "custom");
+
+        // Exact match on an inflected form must still rank it first.
+        auto resExactInflected = spell->call<ISpell::hintWithOptions>(
+            "xx", SpellProvider::Custom, "customers", 3,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(!resExactInflected.empty() &&
+                     resExactInflected[0].second == "customers");
+
+        // 1-edit plural typo should still correct to the plural form.
+        auto resTypoInflected = spell->call<ISpell::hintWithOptions>(
+            "xx", SpellProvider::Custom, "custmers", 3,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(!resTypoInflected.empty() &&
+                     resTypoInflected[0].second == "customers");
+
+        auto resDisplayNoInflect = spell->call<ISpell::hintWithOptions>(
+            "xx", SpellProvider::Custom, "hello-cus", 2,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(!resDisplayNoInflect.empty() &&
+                     resDisplayNoInflect[0].first == "customer" &&
+                     resDisplayNoInflect[0].second == "hello-customer");
 
         InputMethodGroup group("Test");
         // Make sure custom xkb does not kick in.

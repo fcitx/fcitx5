@@ -58,6 +58,10 @@ constexpr float kFirstCharMismatchPenalty = 2.0F;
 constexpr float kTransposeCost = 6.0F;
 constexpr float kSuffixBaseCost = 1.5F;
 constexpr float kSuffixCharCost = 0.35F;
+// Penalty (~11x frequency ratio) added to non-exact inflected forms when
+// SpellHintOption::NoInflection is requested, preferring base lemmas on prefix
+// completions while still allowing 1-edit plural typos to correct to plurals.
+constexpr float kInflectedPenalty = 3.5F;
 constexpr float kInf = std::numeric_limits<float>::infinity();
 
 constexpr size_t maxEditDistance(size_t wordLen) noexcept {
@@ -170,9 +174,11 @@ void formatWordCase(std::string &word, WordCase wordCase) {
 class TopKCollector {
 public:
     TopKCollector(const RadixTrieView &trie, std::string_view stringPool,
-                  size_t limit, bool inputHasApostrophe, WordCase wordCase)
+                  size_t limit, bool matchUnfolded, WordCase wordCase,
+                  SpellHintOptions options)
         : trie_(trie), stringPool_(stringPool), limit_(limit),
-          inputHasApostrophe_(inputHasApostrophe), wordCase_(wordCase) {
+          matchUnfolded_(matchUnfolded), wordCase_(wordCase),
+          options_(options) {
         tops_.reserve(limit + 1);
     }
 
@@ -185,20 +191,25 @@ public:
                          bool exactFullMatch, const KeyProvider &getKey) {
         for (const auto &entry : trie_.entries(node)) {
             const auto ref = unpackSpellWordRef(entry.value);
-            if (inputHasApostrophe_) {
-                if ((ref.flags & kSpellWordFlagNormalized) != 0) {
+            if (matchUnfolded_) {
+                if (ref.flags.test(SpellWordFlag::Normalized)) {
                     continue;
                 }
             } else {
-                if ((ref.flags & kSpellWordFlagUnfolded) != 0) {
+                if (ref.flags.test(SpellWordFlag::Unfolded)) {
                     continue;
                 }
             }
             float effectiveFreq = decodeFreqCost(entry.weight);
-            if (exactFullMatch && (ref.flags & kSpellWordFlagNormalized) != 0) {
-                // Apply normalization bonus at exact lookup so prefix/typo
-                // completions keep the true unclamped word frequency.
-                effectiveFreq -= kSpellNormalizedExactBonus;
+            if (exactFullMatch) {
+                if (ref.flags.test(SpellWordFlag::Normalized)) {
+                    // Apply normalization bonus at exact lookup so prefix/typo
+                    // completions keep the true unclamped word frequency.
+                    effectiveFreq -= kSpellNormalizedExactBonus;
+                }
+            } else if (options_.test(SpellHintOption::NoInflection) &&
+                       ref.flags.test(SpellWordFlag::Inflected)) {
+                effectiveFreq += kInflectedPenalty;
             }
             const float score = effectiveFreq + matchCost;
             if (score >= cutoff()) {
@@ -261,8 +272,9 @@ private:
     const RadixTrieView &trie_;
     std::string_view stringPool_;
     size_t limit_;
-    bool inputHasApostrophe_;
+    bool matchUnfolded_;
     WordCase wordCase_;
+    SpellHintOptions options_;
     std::string caseScratch_;
     std::vector<std::pair<std::string, float>> tops_;
 };
@@ -739,7 +751,8 @@ bool SpellCustomDict::checkDict(const std::string &lang) {
 }
 
 std::vector<std::pair<std::string, std::string>>
-SpellCustomDict::hint(const std::string &str, size_t limit) const {
+SpellCustomDict::hint(const std::string &str, size_t limit,
+                      SpellHintOptions options) const {
     if (limit == 0 || trie_.empty()) {
         return {};
     }
@@ -770,11 +783,10 @@ SpellCustomDict::hint(const std::string &str, size_t limit) const {
     if (m > maxKeyChars_ + maxEdit) {
         return {};
     }
-    const bool inputHasApostrophe =
-        (realWord.find('\'') != std::string_view::npos);
+    const bool matchUnfolded = hasSpellFoldableChar(realWord);
 
-    TopKCollector collector(trie_, stringPool_, limit, inputHasApostrophe,
-                            wordCase);
+    TopKCollector collector(trie_, stringPool_, limit, matchUnfolded, wordCase,
+                            options);
     searchExactPrefix(trie_, lowerKey, m, maxKeyChars_, collector);
     if (maxEdit > 0) {
         FuzzyTrieSearcher searcher(trie_, wordChars, maxEdit, maxKeyChars_,

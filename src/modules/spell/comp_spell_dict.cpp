@@ -120,7 +120,7 @@ int compile_dict(const std::filesystem::path &inputPath,
                 return 1;
             }
 
-            uint8_t extraFlags = 0;
+            SpellWordFlags extraFlags;
             while (rest.find_first_not_of(" \t") != std::string_view::npos) {
                 std::string attr;
                 if (!consumeDictToken(rest, attr)) {
@@ -137,7 +137,7 @@ int compile_dict(const std::filesystem::path &inputPath,
                 for (const auto part : attrView | std::views::split(',')) {
                     const std::string_view flag(part.begin(), part.end());
                     if (flag == "inflected") {
-                        extraFlags |= kSpellWordFlagInflected;
+                        extraFlags |= SpellWordFlag::Inflected;
                     } else {
                         std::cerr << "Unknown dictionary flag: " << flag
                                   << '\n';
@@ -168,10 +168,9 @@ int compile_dict(const std::filesystem::path &inputPath,
             maxKeyChars = std::max(maxKeyChars, keyChars.size() - spaceCount);
             const float freqCost = ceffToFreqCost(ceffVal);
             const uint16_t encodedFreq = encodeFreqCost(freqCost);
-            const bool hasApostrophe =
-                (baseKey.find('\'') != std::string::npos);
+            const bool hasFoldableChar = hasSpellFoldableChar(baseKey);
             const auto addWordEntry = [&](std::string_view targetKey,
-                                          uint8_t flags) {
+                                          SpellWordFlags flags) {
                 if (word == targetKey) {
                     trieBuilder.add(targetKey, packSpellWordRef(0, 0, flags),
                                     encodedFreq);
@@ -184,21 +183,23 @@ int compile_dict(const std::filesystem::path &inputPath,
                                 encodedFreq);
             };
 
-            if (hasApostrophe) {
-                addWordEntry(baseKey, extraFlags | kSpellWordFlagUnfolded);
+            if (hasFoldableChar) {
+                addWordEntry(baseKey, extraFlags | SpellWordFlag::Unfolded);
                 std::string strippedKey;
                 strippedKey.reserve(baseKey.size());
                 std::ranges::copy(baseKey | std::views::filter([](char c) {
-                                      return c != '\'';
+                                      return kSpellFoldableChars.find(c) ==
+                                             std::string_view::npos;
                                   }),
                                   std::back_inserter(strippedKey));
                 if (!strippedKey.empty()) {
                     addWordEntry(strippedKey,
-                                 extraFlags | kSpellWordFlagNormalized);
+                                 extraFlags | SpellWordFlag::Normalized);
                 }
             } else {
-                const uint8_t normFlag =
-                    (spaceCount > 0) ? kSpellWordFlagNormalized : 0;
+                const SpellWordFlags normFlag = (spaceCount > 0)
+                                                    ? SpellWordFlag::Normalized
+                                                    : SpellWordFlag::None;
                 addWordEntry(baseKey, extraFlags | normFlag);
             }
         }
