@@ -23,16 +23,27 @@ namespace fcitx {
 
 inline constexpr std::string_view kSpellDictBinMagic = "FSCD0001";
 inline constexpr float kSpellDictFreqCostScale = 1024.0F;
-inline constexpr float kSpellApostropheExactBonus = 6.5F;
+inline constexpr float kSpellNormalizedExactBonus = 6.5F;
 
-inline constexpr uint32_t kSpellWordFlagHasApostrophe = 1U << 0U;
-inline constexpr uint32_t kSpellWordFlagApostropheOmitted = 1U << 1U;
+// Entry key retains characters stripped by normalization (e.g. '\''); skipped
+// when user input contains none of them.
+inline constexpr uint8_t kSpellWordFlagUnfolded = 1U << 0U;
+// Entry key was produced by stripping normalized characters (e.g. '\'' or ' ');
+// skipped when user input explicitly contains '\'', and receives
+// kSpellNormalizedExactBonus on an exact full-key match.
+inline constexpr uint8_t kSpellWordFlagNormalized = 1U << 1U;
+// Surface word is an inflected (non-lemma) form, e.g. plural or verb tense.
+inline constexpr uint8_t kSpellWordFlagInflected = 1U << 2U;
 
-inline constexpr uint32_t kSpellWordOffsetBits = 23U;
+inline constexpr uint32_t kSpellWordOffsetBits = 20U;
 inline constexpr uint32_t kSpellWordLenBits = 7U;
+inline constexpr uint32_t kSpellWordFlagBits =
+    32U - kSpellWordOffsetBits - kSpellWordLenBits;
+static_assert(kSpellWordFlagBits == 5U);
 inline constexpr uint32_t kSpellWordMaxOffset =
     (1U << kSpellWordOffsetBits) - 1U;
 inline constexpr uint32_t kSpellWordMaxLen = (1U << kSpellWordLenBits) - 1U;
+inline constexpr uint32_t kSpellWordMaxFlags = (1U << kSpellWordFlagBits) - 1U;
 
 struct SpellDictHeader {
     std::array<char, 8> magic;
@@ -52,7 +63,7 @@ inline uint32_t packSpellWordRef(uint32_t offset, uint16_t len, uint8_t flags) {
     return (offset & kSpellWordMaxOffset) |
            ((static_cast<uint32_t>(len) & kSpellWordMaxLen)
             << kSpellWordOffsetBits) |
-           ((static_cast<uint32_t>(flags) & 0x3U)
+           ((static_cast<uint32_t>(flags) & kSpellWordMaxFlags)
             << (kSpellWordOffsetBits + kSpellWordLenBits));
 }
 
@@ -62,7 +73,8 @@ inline SpellWordRef unpackSpellWordRef(uint32_t packed) noexcept {
         .len = static_cast<uint16_t>((packed >> kSpellWordOffsetBits) &
                                      kSpellWordMaxLen),
         .flags = static_cast<uint8_t>(
-            packed >> (kSpellWordOffsetBits + kSpellWordLenBits)),
+            (packed >> (kSpellWordOffsetBits + kSpellWordLenBits)) &
+            kSpellWordMaxFlags),
     };
 }
 

@@ -30,12 +30,30 @@
 #include "fcitx-utils/fdstreambuf.h"
 #include "fcitx-utils/fs.h"
 #include "fcitx-utils/standardpaths.h"
+#include "fcitx-utils/stringutils.h"
 #include "fcitx-utils/unixfd.h"
 #include "fcitx-utils/utf8.h"
 #include "radixtrie.h"
 #include "spell-custom-dict-format.h"
 
 namespace {
+
+bool consumeDictToken(std::string_view &rest, std::string &token) {
+    constexpr std::string_view kWhitespace = " \t";
+    const auto consumed =
+        fcitx::stringutils::consumeMaybeEscapedValue(rest, kWhitespace, &token);
+    if (consumed.empty()) {
+        return false;
+    }
+    // Reject unclosed quotes (consumeMaybeEscapedValue falls back to raw text
+    // when no closing quote is found, leaving token.size() == consumed.size()).
+    if (consumed.front() == '"' &&
+        (consumed.size() < 2 || token.size() > consumed.size() - 2)) {
+        return false;
+    }
+    return rest.empty() ||
+           kWhitespace.find(rest.front()) != std::string_view::npos;
+}
 
 int compile_dict(const std::filesystem::path &inputPath,
                  const std::filesystem::path &outputPath) {
@@ -76,12 +94,12 @@ int compile_dict(const std::filesystem::path &inputPath,
             if (lineBuf.empty()) {
                 continue;
             }
-            const std::string_view line(lineBuf);
-            const size_t spacePos = line.find(' ');
-            if (spacePos == std::string_view::npos) {
+            std::string_view rest(lineBuf);
+            const size_t sepPos = rest.find_first_of(" \t");
+            if (sepPos == 0 || sepPos == std::string_view::npos) {
                 return 1;
             }
-            const auto numView = line.substr(0, spacePos);
+            const auto numView = rest.substr(0, sepPos);
             long int ceff = 0;
             const auto [ptr, ec] = std::from_chars(
                 numView.data(), numView.data() + numView.size(), ceff);
@@ -90,23 +108,68 @@ int compile_dict(const std::filesystem::path &inputPath,
             }
             const auto ceffVal = static_cast<uint16_t>(std::clamp<long int>(
                 ceff, 0, std::numeric_limits<uint16_t>::max()));
-            const std::string_view word = line.substr(spacePos + 1);
-            if (word.empty() || word.size() > kSpellWordMaxLen ||
-                word.find('\0') != std::string_view::npos ||
+            rest.remove_prefix(sepPos);
+
+            std::string word;
+            if (!consumeDictToken(rest, word) || word.empty() ||
+                word.size() > kSpellWordMaxLen ||
+                std::ranges::any_of(
+                    word, [](unsigned char c) { return c < 0x20U; }) ||
                 !utf8::validate(word)) {
                 std::cerr << "Invalid dictionary word\n";
                 return 1;
             }
 
-            const std::string key = foldLowerUtf8(word, &keyChars);
-            if (key.empty()) {
+            uint8_t extraFlags = 0;
+            while (rest.find_first_not_of(" \t") != std::string_view::npos) {
+                std::string attr;
+                if (!consumeDictToken(rest, attr)) {
+                    std::cerr << "Invalid dictionary attribute\n";
+                    return 1;
+                }
+                std::string_view attrView(attr);
+                if (!stringutils::consumePrefix(attrView, "flags=") ||
+                    attrView.empty()) {
+                    std::cerr << "Unknown dictionary attribute: " << attr
+                              << '\n';
+                    return 1;
+                }
+                for (const auto part : attrView | std::views::split(',')) {
+                    const std::string_view flag(part.begin(), part.end());
+                    if (flag == "inflected") {
+                        extraFlags |= kSpellWordFlagInflected;
+                    } else {
+                        std::cerr << "Unknown dictionary flag: " << flag
+                                  << '\n';
+                        return 1;
+                    }
+                }
+            }
+
+            const std::string rawKey = foldLowerUtf8(word, &keyChars);
+            if (rawKey.empty()) {
                 return 1;
             }
-            maxKeyChars = std::max(maxKeyChars, keyChars.size());
+            const auto spaceCount =
+                static_cast<size_t>(std::ranges::count(rawKey, ' '));
+            std::string baseKey;
+            if (spaceCount == 0) {
+                baseKey = rawKey;
+            } else {
+                baseKey.reserve(rawKey.size() - spaceCount);
+                std::ranges::copy(rawKey | std::views::filter(
+                                               [](char c) { return c != ' '; }),
+                                  std::back_inserter(baseKey));
+                if (baseKey.empty()) {
+                    std::cerr << "Invalid whitespace-only dictionary word\n";
+                    return 1;
+                }
+            }
+            maxKeyChars = std::max(maxKeyChars, keyChars.size() - spaceCount);
             const float freqCost = ceffToFreqCost(ceffVal);
             const uint16_t encodedFreq = encodeFreqCost(freqCost);
             const bool hasApostrophe =
-                (word.find('\'') != std::string_view::npos);
+                (baseKey.find('\'') != std::string::npos);
             const auto addWordEntry = [&](std::string_view targetKey,
                                           uint8_t flags) {
                 if (word == targetKey) {
@@ -121,17 +184,22 @@ int compile_dict(const std::filesystem::path &inputPath,
                                 encodedFreq);
             };
 
-            addWordEntry(key, hasApostrophe ? kSpellWordFlagHasApostrophe : 0);
-
             if (hasApostrophe) {
+                addWordEntry(baseKey, extraFlags | kSpellWordFlagUnfolded);
                 std::string strippedKey;
-                strippedKey.reserve(key.size());
-                std::ranges::copy(
-                    key | std::views::filter([](char c) { return c != '\''; }),
-                    std::back_inserter(strippedKey));
+                strippedKey.reserve(baseKey.size());
+                std::ranges::copy(baseKey | std::views::filter([](char c) {
+                                      return c != '\'';
+                                  }),
+                                  std::back_inserter(strippedKey));
                 if (!strippedKey.empty()) {
-                    addWordEntry(strippedKey, kSpellWordFlagApostropheOmitted);
+                    addWordEntry(strippedKey,
+                                 extraFlags | kSpellWordFlagNormalized);
                 }
+            } else {
+                const uint8_t normFlag =
+                    (spaceCount > 0) ? kSpellWordFlagNormalized : 0;
+                addWordEntry(baseKey, extraFlags | normFlag);
             }
         }
 

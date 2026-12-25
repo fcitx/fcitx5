@@ -189,9 +189,29 @@ add_test(NAME testunicode COMMAND testunicode)
 
 
 if (ENABLE_KEYBOARD)
+    set(TEST_SPELL_XX_SRC "${CMAKE_CURRENT_BINARY_DIR}/xx_dict.txt")
+    set(TEST_SPELL_XX_DICT "${CMAKE_CURRENT_BINARY_DIR}/spell/xx_dict.fscd")
+    file(GENERATE OUTPUT "${TEST_SPELL_XX_SRC}" CONTENT
+"18000 \"there are\"
+18000 \"a lot\"
+18000 \"don't know\"
+62000 along
+17329 don't
+63532 customer
+64562 customers flags=inflected
+62000 custom
+")
+    add_custom_command(
+        OUTPUT "${TEST_SPELL_XX_DICT}"
+        DEPENDS "${TEST_SPELL_XX_SRC}" Fcitx5::comp-spell-dict
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/spell"
+        COMMAND Fcitx5::comp-spell-dict --comp-dict "${TEST_SPELL_XX_SRC}" "${TEST_SPELL_XX_DICT}"
+    )
+    add_custom_target(spell_xx_dict DEPENDS "${TEST_SPELL_XX_DICT}")
+
     add_executable(testspell testspell.cpp)
     target_link_libraries(testspell Fcitx5::Core Fcitx5::Module::Spell Fcitx5::Module::TestFrontend keyboard)
-    add_dependencies(testspell copy-addon spell testui testfrontend spell_en_dict)
+    add_dependencies(testspell copy-addon spell testui testfrontend spell_en_dict spell_xx_dict)
     add_test(NAME testspell COMMAND testspell)
 endif()
 

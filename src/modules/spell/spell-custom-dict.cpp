@@ -186,20 +186,19 @@ public:
         for (const auto &entry : trie_.entries(node)) {
             const auto ref = unpackSpellWordRef(entry.value);
             if (inputHasApostrophe_) {
-                if ((ref.flags & kSpellWordFlagApostropheOmitted) != 0) {
+                if ((ref.flags & kSpellWordFlagNormalized) != 0) {
                     continue;
                 }
             } else {
-                if ((ref.flags & kSpellWordFlagHasApostrophe) != 0) {
+                if ((ref.flags & kSpellWordFlagUnfolded) != 0) {
                     continue;
                 }
             }
             float effectiveFreq = decodeFreqCost(entry.weight);
-            if (exactFullMatch &&
-                (ref.flags & kSpellWordFlagApostropheOmitted) != 0) {
-                // Apply contraction bonus at exact lookup so prefix/typo
+            if (exactFullMatch && (ref.flags & kSpellWordFlagNormalized) != 0) {
+                // Apply normalization bonus at exact lookup so prefix/typo
                 // completions keep the true unclamped word frequency.
-                effectiveFreq -= kSpellApostropheExactBonus;
+                effectiveFreq -= kSpellNormalizedExactBonus;
             }
             const float score = effectiveFreq + matchCost;
             if (score >= cutoff()) {

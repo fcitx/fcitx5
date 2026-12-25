@@ -27,6 +27,7 @@
 #include "fcitx/inputmethodmanager.h"
 #include "fcitx/instance.h"
 #include "radixtrie.h"
+#include "spell-custom-dict-format.h"
 #include "spell_public.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
@@ -37,6 +38,25 @@ FCITX_DEFINE_STATIC_ADDON_REGISTRY(staticAddon);
 FCITX_IMPORT_ADDON_FACTORY(staticAddon, keyboard);
 
 namespace {
+
+void testSpellWordRef() {
+    const uint32_t packed =
+        packSpellWordRef(kSpellWordMaxOffset, kSpellWordMaxLen,
+                         kSpellWordFlagUnfolded | kSpellWordFlagNormalized |
+                             kSpellWordFlagInflected);
+    const auto unpacked = unpackSpellWordRef(packed);
+    FCITX_ASSERT(unpacked.offset == kSpellWordMaxOffset);
+    FCITX_ASSERT(unpacked.len == kSpellWordMaxLen);
+    FCITX_ASSERT(unpacked.flags ==
+                 (kSpellWordFlagUnfolded | kSpellWordFlagNormalized |
+                  kSpellWordFlagInflected));
+
+    const auto allFlags =
+        unpackSpellWordRef(packSpellWordRef(42, 9, kSpellWordMaxFlags));
+    FCITX_ASSERT(allFlags.offset == 42);
+    FCITX_ASSERT(allFlags.len == 9);
+    FCITX_ASSERT(allFlags.flags == kSpellWordMaxFlags);
+}
 
 void testRadixTrie() {
     RadixTrieBuilder builder;
@@ -364,6 +384,46 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         auto resDelim = hintCustom("apple-th");
         FCITX_ASSERT(!resDelim.empty() && resDelim[0] == "apple-the");
 
+        // Custom fixture dictionary ("xx"): quoted multi-word phrases and
+        // flags.
+        FCITX_ASSERT(spell->call<ISpell::checkDict>("xx"));
+        auto hintXx = [spell](const std::string &word, size_t limit = 5) {
+            return spell->call<ISpell::hintWithProvider>(
+                "xx", SpellProvider::Custom, word, limit);
+        };
+        auto resThereAre = hintXx("thereare");
+        FCITX_ASSERT(!resThereAre.empty() && resThereAre[0] == "there are");
+
+        auto resThereAreCap = hintXx("Thereare");
+        FCITX_ASSERT(!resThereAreCap.empty() &&
+                     resThereAreCap[0] == "There are");
+
+        auto resThereAreUpper = hintXx("THEREARE");
+        FCITX_ASSERT(!resThereAreUpper.empty() &&
+                     resThereAreUpper[0] == "THERE ARE");
+
+        auto resAlot = hintXx("alot");
+        FCITX_ASSERT(!resAlot.empty() && resAlot[0] == "a lot");
+
+        auto resAlo = hintXx("alo");
+        FCITX_ASSERT(!resAlo.empty() && resAlo[0] == "along");
+
+        auto resDontKnow = hintXx("dontknow");
+        FCITX_ASSERT(!resDontKnow.empty() && resDontKnow[0] == "don't know");
+
+        auto resDontKnowApos = hintXx("don'tknow");
+        FCITX_ASSERT(!resDontKnowApos.empty() &&
+                     resDontKnowApos[0] == "don't know");
+
+        auto resDelimPhrase = spell->call<ISpell::hintForDisplay>(
+            "xx", SpellProvider::Custom, "hello-thereare", 5);
+        FCITX_ASSERT(!resDelimPhrase.empty() &&
+                     resDelimPhrase[0].first == "there are" &&
+                     resDelimPhrase[0].second == "hello-there are");
+
+        auto resCus = hintXx("cus");
+        FCITX_ASSERT(!resCus.empty() && resCus[0] == "customers");
+
         InputMethodGroup group("Test");
         // Make sure custom xkb does not kick in.
         group.setDefaultLayout("us");
@@ -403,6 +463,7 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
 }
 
 int main() {
+    testSpellWordRef();
     testRadixTrie();
     setupTestingEnvironmentPath(
         FCITX5_BINARY_DIR, {"bin"},
