@@ -28,7 +28,7 @@ target_link_libraries(fcitx5-comp-spell-dict Fcitx5::Utils)
 install(TARGETS fcitx5-comp-spell-dict
   DESTINATION "${FCITX_INSTALL_BINDIR}")
 
-set(SPELL_EN_DICT_VER 20261219)
+set(SPELL_EN_DICT_VER 20261225)
 set(SPELL_EN_DICT "${CMAKE_CURRENT_BINARY_DIR}/en_dict.fscd")
 set(SPELL_EN_DICT_SRC "${CMAKE_CURRENT_BINARY_DIR}/en_dict.txt")
 set(SPELL_EN_DICT_TAR "en_dict-${SPELL_EN_DICT_VER}.tar.gz")
@@ -36,7 +36,7 @@ set(SPELL_EN_DICT_URL
   "https://download.fcitx-im.org/data/en_dict-${SPELL_EN_DICT_VER}.tar.gz")
 
 fcitx5_download(spell-en-download ${SPELL_EN_DICT_URL} ${SPELL_EN_DICT_TAR}
-                ddfea24c711b4215199c35e5a1123d335e758752bb930f6d0bf90999461fd180)
+                24899f3af8a8003a83e3000d886eb7a259b8e56682ac48ac3049ba8ebfd4598e)
 fcitx5_extract(spell-en-extract "${SPELL_EN_DICT_TAR}" DEPENDS spell-en-download
   OUTPUT ${SPELL_EN_DICT_SRC})
 
