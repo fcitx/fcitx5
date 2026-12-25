@@ -383,6 +383,43 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         auto resDelim = hintCustom("apple-th");
         FCITX_ASSERT(!resDelim.empty() && resDelim[0] == "apple-the");
 
+        // Space-omitted multi-word phrases and NoInflection in en_dict.
+        auto resEnThereAre = hintCustom("thereare");
+        FCITX_ASSERT(!resEnThereAre.empty() && resEnThereAre[0] == "there are");
+
+        auto resEnAlot = hintCustom("alot");
+        FCITX_ASSERT(!resEnAlot.empty() && resEnAlot[0] == "a lot");
+
+        auto resEnOfThe = hintCustom("ofthe");
+        FCITX_ASSERT(!resEnOfThe.empty() && resEnOfThe[0] == "of the");
+
+        auto resEnCusDefault = hintCustom("cus");
+        FCITX_ASSERT(!resEnCusDefault.empty() &&
+                     resEnCusDefault[0] == "customers");
+
+        auto resEnCusNoInflect = spell->call<ISpell::hintWithOptions>(
+            "en", SpellProvider::Custom, "cus", 3,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(!resEnCusNoInflect.empty() &&
+                     resEnCusNoInflect[0].second != "customers");
+        FCITX_ASSERT(
+            std::ranges::any_of(resEnCusNoInflect, [](const auto &item) {
+                return item.second == "customer";
+            }));
+
+        auto resEnStudenNoInflect = spell->call<ISpell::hintWithOptions>(
+            "en", SpellProvider::Custom, "studen", 2,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(!resEnStudenNoInflect.empty() &&
+                     resEnStudenNoInflect[0].second == "student");
+
+        // Irregular plurals (e.g. "children") are not marked inflected.
+        auto resEnChildrNoInflect = spell->call<ISpell::hintWithOptions>(
+            "en", SpellProvider::Custom, "childr", 2,
+            SpellHintOption::NoInflection);
+        FCITX_ASSERT(!resEnChildrNoInflect.empty() &&
+                     resEnChildrNoInflect[0].second == "children");
+
         // Custom fixture dictionary ("xx"): quoted multi-word phrases and
         // flags.
         FCITX_ASSERT(spell->call<ISpell::checkDict>("xx"));
