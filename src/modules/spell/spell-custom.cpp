@@ -44,11 +44,11 @@ bool SpellCustom::loadDict(const std::string &language) {
 
 std::vector<std::pair<std::string, std::string>>
 SpellCustom::hint(const std::string &language, const std::string &str,
-                  size_t limit) {
+                  size_t limit, SpellHintOptions options) {
     if (!loadDict(language)) {
         return {};
     }
-    return dict_->hint(str, limit);
+    return dict_->hint(str, limit, options);
 }
 
 } // namespace fcitx

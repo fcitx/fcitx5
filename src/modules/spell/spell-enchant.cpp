@@ -125,7 +125,7 @@ SpellEnchant::~SpellEnchant() {}
 
 std::vector<std::pair<std::string, std::string>>
 SpellEnchant::hint(const std::string &language, const std::string &word,
-                   size_t limit) {
+                   size_t limit, SpellHintOptions /*options*/) {
     if (word.empty() || !loadDict(language)) {
         return {};
     }

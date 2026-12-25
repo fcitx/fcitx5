@@ -79,35 +79,35 @@ takeSecond(std::vector<std::pair<std::string, std::string>> raw) {
 
 std::vector<std::string> Spell::hint(const std::string &language,
                                      const std::string &word, size_t limit) {
-    auto iter = findBackend(language);
-    if (iter == backends_.end()) {
-        return {};
-    }
-
-    return takeSecond(iter->second->hint(language, word, limit));
+    return takeSecond(hintWithOptions(language, SpellProvider::Default, word,
+                                      limit, SpellHintOption::None));
 }
 
 std::vector<std::string> Spell::hintWithProvider(const std::string &language,
                                                  SpellProvider provider,
                                                  const std::string &word,
                                                  size_t limit) {
-    auto iter = findBackend(language, provider);
-    if (iter == backends_.end()) {
-        return {};
-    }
-
-    return takeSecond(iter->second->hint(language, word, limit));
+    return takeSecond(hintWithOptions(language, provider, word, limit,
+                                      SpellHintOption::None));
 }
 
 std::vector<std::pair<std::string, std::string>>
 Spell::hintForDisplay(const std::string &language, SpellProvider provider,
                       const std::string &word, size_t limit) {
+    return hintWithOptions(language, provider, word, limit,
+                           SpellHintOption::None);
+}
+
+std::vector<std::pair<std::string, std::string>>
+Spell::hintWithOptions(const std::string &language, SpellProvider provider,
+                       const std::string &word, size_t limit,
+                       SpellHintOptions options) {
     auto iter = findBackend(language, provider);
     if (iter == backends_.end()) {
         return {};
     }
 
-    return iter->second->hint(language, word, limit);
+    return iter->second->hint(language, word, limit, options);
 }
 } // namespace fcitx
 

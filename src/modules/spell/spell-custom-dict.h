@@ -16,6 +16,7 @@
 #include <vector>
 #include "fcitx-utils/mappedbuffer.h"
 #include "radixtrie.h"
+#include "spell_public.h"
 
 namespace fcitx {
 
@@ -32,7 +33,8 @@ public:
     static bool checkDict(const std::string &language);
 
     std::vector<std::pair<std::string, std::string>>
-    hint(const std::string &str, size_t limit) const;
+    hint(const std::string &str, size_t limit,
+         SpellHintOptions options = SpellHintOption::None) const;
 
 private:
     void loadDict(const std::string &lang);
