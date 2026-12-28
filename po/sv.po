@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-21 20:24+0000\n"
+"POT-Creation-Date: 2026-12-28 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -395,7 +395,7 @@ msgstr "Oskärpemarginal"
 
 #: src/ui/classic/theme.h:203
 msgid "Use all horizontal space for highlight when it is vertical list"
-msgstr "Använd hela den horisontella ytan för markering i en lodrät lista"
+msgstr "Använd hela det horisontella utrymmet för markering i en lodrät lista"
 
 #: src/ui/classic/theme.h:207
 msgid "Page button vertical alignment"
@@ -2116,7 +2116,7 @@ msgstr "Hyper"
 
 #: src/frontend/waylandim/waylandim.h:36
 msgid "Detect current running application (Need restart)"
-msgstr "Identifiera aktuellt körande program (kräver omstart)"
+msgstr "Identifiera programmet som körs just nu (kräver omstart)"
 
 #: src/frontend/waylandim/waylandim.h:39
 msgid "Forward key event instead of committing text if it is not handled"
@@ -2127,7 +2127,8 @@ msgstr ""
 #: src/frontend/waylandim/waylandim.h:44
 msgid "Keep virtual keyboard object for V2 Protocol (Need restart)"
 msgstr ""
-"Behåll objektet för virtuellt tangentbord för V2-protokollet (kräver omstart)"
+"Behåll objektet för det virtuella tangentbordet för V2-protokollet (kräver "
+"omstart)"
 
 #: src/frontend/waylandim/waylandim.h:48
 msgid ""
@@ -2871,7 +2872,7 @@ msgstr "Använder ${1} för att kontrollera DBus."
 
 #: data/fcitx5-diagnose.sh:991
 msgid "Owner of DBus name ${1} is ${2}."
-msgstr "Ägaren till DBus-namnet ${1} är ${2}."
+msgstr "Ägaren till D-Bus-namnet ${1} är ${2}."
 
 #: data/fcitx5-diagnose.sh:995
 msgid "Cannot find DBus name ${1} owner."
