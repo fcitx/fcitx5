@@ -39,6 +39,25 @@ FCITX_IMPORT_ADDON_FACTORY(staticAddon, keyboard);
 
 namespace {
 
+void testSpellHintOptions() {
+    const SpellHintOptions exactOrPrefix = SpellHintOption::ExactOrPrefix;
+    FCITX_ASSERT(exactOrPrefix.test(SpellHintOption::NoFuzzy));
+    FCITX_ASSERT(!exactOrPrefix.test(SpellHintOption::NoPrefix));
+    FCITX_ASSERT(!exactOrPrefix.test(SpellHintOption::ExactOnly));
+    FCITX_ASSERT(!exactOrPrefix.test(SpellHintOption::NoInflection));
+
+    const SpellHintOptions exactOnly = SpellHintOption::ExactOnly;
+    FCITX_ASSERT(exactOnly.test(SpellHintOption::NoFuzzy));
+    FCITX_ASSERT(exactOnly.test(SpellHintOption::NoPrefix));
+    FCITX_ASSERT(exactOnly.test(SpellHintOption::ExactOrPrefix));
+    FCITX_ASSERT(exactOnly.test(SpellHintOption::ExactOnly));
+    FCITX_ASSERT(!exactOnly.test(SpellHintOption::NoInflection));
+
+    const SpellHintOptions combined{SpellHintOption::ExactOnly,
+                                    SpellHintOption::ExactOrPrefix};
+    FCITX_ASSERT(combined == SpellHintOption::ExactOnly);
+}
+
 void testSpellWordRef() {
     const SpellWordFlags expectedFlags{SpellWordFlag::Unfolded,
                                        SpellWordFlag::Normalized,
@@ -491,6 +510,230 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
                      resDisplayNoInflect[0].first == "customer" &&
                      resDisplayNoInflect[0].second == "hello-customer");
 
+        // Matching mode options (ExactOnly, ExactOrPrefix, NoPrefix) on "en".
+        auto hintEnOpts = [spell](const std::string &word,
+                                  SpellHintOptions options, size_t limit = 8) {
+            return spell->call<ISpell::hintWithOptions>(
+                "en", SpellProvider::Custom, word, limit, options);
+        };
+        auto hasWord = [](const auto &items, std::string_view word) {
+            return std::ranges::any_of(items, [word](const auto &item) {
+                return item.second == word;
+            });
+        };
+
+        auto resEnTheExact = hintEnOpts("the", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnTheExact.size() == 1 &&
+                     resEnTheExact[0].second == "the");
+
+        auto resEnTheCapExact = hintEnOpts("The", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnTheCapExact.size() == 1 &&
+                     resEnTheCapExact[0].second == "The");
+
+        auto resEnTheUpperExact = hintEnOpts("THE", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnTheUpperExact.size() == 1 &&
+                     resEnTheUpperExact[0].second == "THE");
+
+        FCITX_ASSERT(hintEnOpts("th", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(hintEnOpts("progr", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(hintEnOpts("teh", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(hintEnOpts("wrold", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(hintEnOpts("i'", SpellHintOption::ExactOnly).empty());
+
+        auto resEnMayExact = hintEnOpts("may", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnMayExact.size() == 2 &&
+                     resEnMayExact[0].second == "may" &&
+                     resEnMayExact[1].second == "May");
+
+        auto resEnMayCapExact = hintEnOpts("May", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnMayCapExact.size() == 1 &&
+                     resEnMayCapExact[0].second == "May");
+
+        auto resEnItsExact = hintEnOpts("its", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnItsExact.size() == 2 &&
+                     resEnItsExact[0].second == "its" &&
+                     resEnItsExact[1].second == "it's");
+
+        auto resEnDontExact = hintEnOpts("dont", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnDontExact.size() == 1 &&
+                     resEnDontExact[0].second == "don't");
+
+        auto resEnDontAposExact =
+            hintEnOpts("don't", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnDontAposExact.size() == 1 &&
+                     resEnDontAposExact[0].second == "don't");
+
+        auto resEnDelimExact =
+            hintEnOpts("apple-the", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resEnDelimExact.size() == 1 &&
+                     resEnDelimExact[0].first == "the" &&
+                     resEnDelimExact[0].second == "apple-the");
+        FCITX_ASSERT(
+            hintEnOpts("apple-th", SpellHintOption::ExactOnly).empty());
+
+        auto resEnThePrefix = hintEnOpts("the", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(resEnThePrefix.size() > 1 &&
+                     resEnThePrefix[0].second == "the");
+
+        auto resEnTehPrefix = hintEnOpts("teh", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(!resEnTehPrefix.empty() &&
+                     resEnTehPrefix[0].second == "Tehran" &&
+                     !hasWord(resEnTehPrefix, "the"));
+
+        FCITX_ASSERT(
+            hintEnOpts("wrold", SpellHintOption::ExactOrPrefix).empty());
+        FCITX_ASSERT(
+            hintEnOpts("aplle", SpellHintOption::ExactOrPrefix).empty());
+        FCITX_ASSERT(
+            hintEnOpts("definately", SpellHintOption::ExactOrPrefix).empty());
+
+        auto resEnStudenPrefixNoInflect =
+            hintEnOpts("studen",
+                       SpellHintOptions{SpellHintOption::ExactOrPrefix,
+                                        SpellHintOption::NoInflection},
+                       2);
+        FCITX_ASSERT(!resEnStudenPrefixNoInflect.empty() &&
+                     resEnStudenPrefixNoInflect[0].second == "student");
+
+        auto resEnTehNoPrefix = hintEnOpts("teh", SpellHintOption::NoPrefix);
+        FCITX_ASSERT(!resEnTehNoPrefix.empty() &&
+                     resEnTehNoPrefix[0].second == "the" &&
+                     !hasWord(resEnTehNoPrefix, "Tehran"));
+
+        auto resEnWroldNoPrefix =
+            hintEnOpts("wrold", SpellHintOption::NoPrefix);
+        FCITX_ASSERT(!resEnWroldNoPrefix.empty() &&
+                     resEnWroldNoPrefix[0].second == "world" &&
+                     !hasWord(resEnWroldNoPrefix, "worldwide"));
+
+        auto resEnProgNoPrefix = hintEnOpts("prog", SpellHintOption::NoPrefix);
+        FCITX_ASSERT(!hasWord(resEnProgNoPrefix, "program") &&
+                     !hasWord(resEnProgNoPrefix, "programming"));
+        FCITX_ASSERT(hintEnOpts("th", SpellHintOption::NoPrefix).empty());
+
+        // Matching mode options on deterministic fixture dictionary ("xx").
+        auto hintXxOpts = [spell](const std::string &word,
+                                  SpellHintOptions options, size_t limit = 5) {
+            return spell->call<ISpell::hintWithOptions>(
+                "xx", SpellProvider::Custom, word, limit, options);
+        };
+
+        // Mid-edge prefix ("cus") and entryless internal node ("custo").
+        FCITX_ASSERT(hintXxOpts("cus", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(hintXxOpts("custo", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(hintXxOpts("cus", SpellHintOption::NoPrefix).empty());
+
+        auto resXxCusPrefix = hintXxOpts("cus", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(resXxCusPrefix.size() == 3 &&
+                     resXxCusPrefix[0].second == "customers" &&
+                     resXxCusPrefix[1].second == "customer" &&
+                     resXxCusPrefix[2].second == "custom");
+
+        auto resXxCusPrefixNoInflect =
+            hintXxOpts("cus",
+                       SpellHintOptions{SpellHintOption::ExactOrPrefix,
+                                        SpellHintOption::NoInflection},
+                       2);
+        FCITX_ASSERT(resXxCusPrefixNoInflect.size() == 2 &&
+                     resXxCusPrefixNoInflect[0].second == "customer" &&
+                     resXxCusPrefixNoInflect[1].second == "custom");
+
+        // Exact node that also has descendant entries ("customer" ->
+        // "customers").
+        auto resXxCustomerExact =
+            hintXxOpts("customer", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resXxCustomerExact.size() == 1 &&
+                     resXxCustomerExact[0].second == "customer");
+
+        auto resXxCustomerPrefix =
+            hintXxOpts("customer", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(resXxCustomerPrefix.size() == 2 &&
+                     resXxCustomerPrefix[0].second == "customer" &&
+                     resXxCustomerPrefix[1].second == "customers");
+
+        auto resXxCustomersExactNoInflect =
+            hintXxOpts("customers", SpellHintOptions{
+                                        SpellHintOption::ExactOnly,
+                                        SpellHintOption::NoInflection,
+                                    });
+        FCITX_ASSERT(resXxCustomersExactNoInflect.size() == 1 &&
+                     resXxCustomersExactNoInflect[0].second == "customers");
+
+        // 1-edit typo ("custmers" -> "customers" 1 edit, "customer" 2 edits).
+        FCITX_ASSERT(
+            hintXxOpts("custmers", SpellHintOption::ExactOnly).empty());
+        FCITX_ASSERT(
+            hintXxOpts("custmers", SpellHintOption::ExactOrPrefix).empty());
+        auto resXxTypoNoPrefix =
+            hintXxOpts("custmers", SpellHintOption::NoPrefix);
+        FCITX_ASSERT(resXxTypoNoPrefix.size() == 2 &&
+                     resXxTypoNoPrefix[0].second == "customers" &&
+                     resXxTypoNoPrefix[1].second == "customer");
+        auto resXxTypoNoPrefixNoInflect =
+            hintXxOpts("custmers", SpellHintOptions{
+                                       SpellHintOption::NoPrefix,
+                                       SpellHintOption::NoInflection,
+                                   });
+        FCITX_ASSERT(resXxTypoNoPrefixNoInflect.size() == 2 &&
+                     resXxTypoNoPrefixNoInflect[0].second == "customers" &&
+                     resXxTypoNoPrefixNoInflect[1].second == "customer");
+
+        // Folded & unfolded exact nodes with descendants ("don't" -> "don't
+        // know").
+        auto resXxDontExact = hintXxOpts("dont", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resXxDontExact.size() == 1 &&
+                     resXxDontExact[0].second == "don't");
+
+        auto resXxDontPrefix =
+            hintXxOpts("dont", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(resXxDontPrefix.size() == 2 &&
+                     resXxDontPrefix[0].second == "don't" &&
+                     resXxDontPrefix[1].second == "don't know");
+
+        auto resXxDontAposExact =
+            hintXxOpts("don't", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resXxDontAposExact.size() == 1 &&
+                     resXxDontAposExact[0].second == "don't");
+
+        auto resXxDontAposPrefix =
+            hintXxOpts("don't", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(resXxDontAposPrefix.size() == 2 &&
+                     resXxDontAposPrefix[0].second == "don't" &&
+                     resXxDontAposPrefix[1].second == "don't know");
+
+        FCITX_ASSERT(hintXxOpts("don'", SpellHintOption::ExactOnly).empty());
+        auto resXxDonAposPrefix =
+            hintXxOpts("don'", SpellHintOption::ExactOrPrefix);
+        FCITX_ASSERT(resXxDonAposPrefix.size() == 2 &&
+                     resXxDonAposPrefix[0].second == "don't" &&
+                     resXxDonAposPrefix[1].second == "don't know");
+
+        auto resXxDelimExact =
+            hintXxOpts("hello-customer", SpellHintOption::ExactOnly);
+        FCITX_ASSERT(resXxDelimExact.size() == 1 &&
+                     resXxDelimExact[0].first == "customer" &&
+                     resXxDelimExact[0].second == "hello-customer");
+        FCITX_ASSERT(
+            hintXxOpts("hello-cus", SpellHintOption::ExactOnly).empty());
+
+        if (auto resEnchant = spell->call<ISpell::hintWithOptions>(
+                "en", SpellProvider::Enchant, "hello", 5,
+                SpellHintOption::ExactOnly);
+            !resEnchant.empty()) {
+            FCITX_ASSERT(resEnchant.size() == 1 &&
+                         resEnchant[0].second == "hello");
+            FCITX_ASSERT(spell
+                             ->call<ISpell::hintWithOptions>(
+                                 "en", SpellProvider::Enchant, "wrold", 5,
+                                 SpellHintOption::ExactOnly)
+                             .empty());
+            FCITX_ASSERT(spell
+                             ->call<ISpell::hintWithOptions>(
+                                 "en", SpellProvider::Enchant, "wrold", 5,
+                                 SpellHintOption::ExactOrPrefix)
+                             .empty());
+        }
+
         InputMethodGroup group("Test");
         // Make sure custom xkb does not kick in.
         group.setDefaultLayout("us");
@@ -530,6 +773,7 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
 }
 
 int main() {
+    testSpellHintOptions();
     testSpellWordRef();
     testRadixTrie();
     setupTestingEnvironmentPath(

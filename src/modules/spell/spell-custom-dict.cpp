@@ -405,6 +405,19 @@ void completeSuffixBestFirst(const RadixTrieView &trie,
     }
 }
 
+void searchExact(const RadixTrieView &trie, std::string_view lowerKey,
+                 TopKCollector &collector) {
+    const auto match = trie.walkPrefix(lowerKey);
+    if (!match || !match->remainingLabel.empty()) {
+        return;
+    }
+    const auto node = trie.node(match->node);
+    if (!trie.entries(node).empty()) {
+        collector.emitNodeEntries(node, 0.0F, /*exactFullMatch=*/true,
+                                  [lowerKey]() noexcept { return lowerKey; });
+    }
+}
+
 void searchExactPrefix(const RadixTrieView &trie, std::string_view lowerKey,
                        size_t keyCharLen, size_t maxKeyChars,
                        TopKCollector &collector) {
@@ -438,9 +451,10 @@ class FuzzyTrieSearcher {
 public:
     FuzzyTrieSearcher(const RadixTrieView &trie,
                       const std::vector<uint32_t> &wordChars, size_t maxEdit,
-                      size_t maxKeyChars, TopKCollector &collector)
+                      size_t maxKeyChars, bool allowPrefix,
+                      TopKCollector &collector)
         : trie_(trie), wordChars_(wordChars), m_(wordChars.size()),
-          maxKeyChars_(maxKeyChars),
+          maxKeyChars_(maxKeyChars), allowPrefix_(allowPrefix),
           editCost_((wordChars.size() <= 4) ? kShortWordEditCost : kEditCost),
           maxEditCost_(static_cast<float>(maxEdit) * editCost_),
           maxDpDepth_(std::min(wordChars.size() + maxEdit, maxKeyChars)),
@@ -483,7 +497,8 @@ private:
     // "jan" -> "an" + "d") from masquerading as 1-edit + suffix matches.
     bool canCompleteFromPrefix(float prefixEditCost,
                                size_t prefixDepth) const noexcept {
-        return prefixEditCost == 0.0F || (m_ >= 5 && prefixDepth >= 4);
+        return allowPrefix_ &&
+               (prefixEditCost == 0.0F || (m_ >= 5 && prefixDepth >= 4));
     }
 
     // Penalize edits that alter the leading character (unless the first two
@@ -688,6 +703,7 @@ private:
     const std::vector<uint32_t> &wordChars_;
     size_t m_;
     size_t maxKeyChars_;
+    bool allowPrefix_;
     float editCost_;
     float maxEditCost_;
     size_t maxDpDepth_;
@@ -779,7 +795,9 @@ SpellCustomDict::hint(const std::string &str, size_t limit,
     }
 
     const size_t m = wordChars.size();
-    const size_t maxEdit = maxEditDistance(m);
+    const bool allowPrefix = !options.test(SpellHintOption::NoPrefix);
+    const bool allowFuzzy = !options.test(SpellHintOption::NoFuzzy);
+    const size_t maxEdit = allowFuzzy ? maxEditDistance(m) : 0;
     if (m > maxKeyChars_ + maxEdit) {
         return {};
     }
@@ -787,10 +805,14 @@ SpellCustomDict::hint(const std::string &str, size_t limit,
 
     TopKCollector collector(trie_, stringPool_, limit, matchUnfolded, wordCase,
                             options);
-    searchExactPrefix(trie_, lowerKey, m, maxKeyChars_, collector);
+    if (allowPrefix) {
+        searchExactPrefix(trie_, lowerKey, m, maxKeyChars_, collector);
+    } else {
+        searchExact(trie_, lowerKey, collector);
+    }
     if (maxEdit > 0) {
         FuzzyTrieSearcher searcher(trie_, wordChars, maxEdit, maxKeyChars_,
-                                   collector);
+                                   allowPrefix, collector);
         searcher.run();
     }
 

@@ -125,8 +125,15 @@ SpellEnchant::~SpellEnchant() {}
 
 std::vector<std::pair<std::string, std::string>>
 SpellEnchant::hint(const std::string &language, const std::string &word,
-                   size_t limit, SpellHintOptions /*options*/) {
-    if (word.empty() || !loadDict(language)) {
+                   size_t limit, SpellHintOptions options) {
+    if (limit == 0 || word.empty() || !loadDict(language)) {
+        return {};
+    }
+
+    if (options.test(SpellHintOption::NoFuzzy)) {
+        if (enchant_dict_check(dict_.get(), word.c_str(), word.size()) == 0) {
+            return {{word, word}};
+        }
         return {};
     }
 
