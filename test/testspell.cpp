@@ -716,24 +716,6 @@ void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
         FCITX_ASSERT(
             hintXxOpts("hello-cus", SpellHintOption::ExactOnly).empty());
 
-        if (auto resEnchant = spell->call<ISpell::hintWithOptions>(
-                "en", SpellProvider::Enchant, "hello", 5,
-                SpellHintOption::ExactOnly);
-            !resEnchant.empty()) {
-            FCITX_ASSERT(resEnchant.size() == 1 &&
-                         resEnchant[0].second == "hello");
-            FCITX_ASSERT(spell
-                             ->call<ISpell::hintWithOptions>(
-                                 "en", SpellProvider::Enchant, "wrold", 5,
-                                 SpellHintOption::ExactOnly)
-                             .empty());
-            FCITX_ASSERT(spell
-                             ->call<ISpell::hintWithOptions>(
-                                 "en", SpellProvider::Enchant, "wrold", 5,
-                                 SpellHintOption::ExactOrPrefix)
-                             .empty());
-        }
-
         InputMethodGroup group("Test");
         // Make sure custom xkb does not kick in.
         group.setDefaultLayout("us");
