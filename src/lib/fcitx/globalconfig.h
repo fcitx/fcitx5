@@ -47,6 +47,18 @@ public:
     const KeyList &enumerateForwardKeys() const;
     const KeyList &enumerateBackwardKeys() const;
     bool enumerateSkipFirst() const;
+
+    /**
+     * Whether cycling input methods follows most recently used order.
+     *
+     * One press switches to the previously used input method, and pressing
+     * again while the modifier is held goes further back. With
+     * enumerateSkipFirst, the first input method is left out and the trigger
+     * key stays a plain toggle.
+     *
+     * @since 5.1.26
+     */
+    bool enumerateInRecentOrder() const;
     const KeyList &enumerateGroupForwardKeys() const;
     const KeyList &enumerateGroupBackwardKeys() const;
     const KeyList &togglePreeditKeys() const;

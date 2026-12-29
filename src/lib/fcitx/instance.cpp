@@ -533,6 +533,111 @@ void InstancePrivate::acceptGroupChange(const Key &key, InputContext *ic) {
     inputState->pendingGroupIndex_ = 0;
 }
 
+void InstancePrivate::recordRecentInputMethod(InputContext *ic,
+                                              const std::string &name) {
+    auto *inputState = ic->propertyFor(&inputStateFactory_);
+    auto &recent = inputState->recentIMs_;
+    // Such fields force a keyboard layout the user did not choose.
+    const auto flags = ic->capabilityFlags();
+    if (flags.test(CapabilityFlag::Disable) ||
+        (flags.test(CapabilityFlag::Password) &&
+         !globalConfig_.allowInputMethodForPassword())) {
+        return;
+    }
+    if (name.empty() || (!recent.empty() && recent.front() == name)) {
+        return;
+    }
+    std::erase(recent, name);
+    recent.insert(recent.begin(), name);
+    ic->updateProperty(&inputStateFactory_);
+}
+
+void InstancePrivate::setDefaultInputMethodAndNotify(const std::string &name) {
+    std::vector<std::unique_ptr<CheckInputMethodChanged>> groupRAIICheck;
+    icManager_.foreachFocused([this, &groupRAIICheck](InputContext *ic) {
+        groupRAIICheck.push_back(
+            std::make_unique<CheckInputMethodChanged>(ic, this));
+        return true;
+    });
+    imManager_.setDefaultInputMethod(name);
+}
+
+void InstancePrivate::walkRecentInputMethods(InputContext *ic, bool forward) {
+    auto *inputState = ic->propertyFor(&inputStateFactory_);
+    if (!inputState->recentWalk_) {
+        recordRecentInputMethod(ic, q_func()->inputMethod(ic));
+        inputState->recentWalk_ = 0;
+        inputState->defaultBeforeWalk_ =
+            imManager_.currentGroup().defaultInputMethod();
+    }
+
+    const auto &imList = imManager_.currentGroup().inputMethodList();
+    const auto inGroup = [&imList](const std::string &name) {
+        return std::ranges::any_of(
+            imList, [&name](const auto &item) { return item.name() == name; });
+    };
+    // Recently used ones first, then the unused ones in list order.
+    const bool skipFirst = globalConfig_.enumerateSkipFirst();
+    const auto &first = imList.front().name();
+    std::vector<std::string> order;
+    for (const auto &name : inputState->recentIMs_) {
+        if (inGroup(name) && !(skipFirst && name == first)) {
+            order.push_back(name);
+        }
+    }
+    for (const auto &item : imList) {
+        if (!(skipFirst && item.name() == first) &&
+            std::ranges::find(order, item.name()) == order.end()) {
+            order.push_back(item.name());
+        }
+    }
+
+    const auto step = forward ? 1 : order.size() - 1;
+    inputState->recentWalk_ = (*inputState->recentWalk_ + step) % order.size();
+    const auto &name = order[*inputState->recentWalk_];
+    if (name == first) {
+        inputState->setActive(false);
+    } else {
+        setDefaultInputMethodAndNotify(name);
+        inputState->setActive(true);
+        inputState->setLocalIM({});
+    }
+    if (inputState->imChanged_) {
+        inputState->imChanged_->setReason(InputMethodSwitchedReason::Enumerate);
+    }
+}
+
+void InstancePrivate::commitRecentInputMethod(InputContext *ic) {
+    auto *inputState = ic->propertyFor(&inputStateFactory_);
+    if (!inputState->recentWalk_) {
+        return;
+    }
+    inputState->recentWalk_.reset();
+    if (inputState->infoExpired_) {
+        inputState->hideInputMethodInfo();
+    }
+    const auto current = q_func()->inputMethod(ic);
+    recordRecentInputMethod(ic, current);
+
+    // Landing on the first input method leaves the group default at whatever
+    // was passed last, so point it at the latest one actually used.
+    const auto &imList = imManager_.currentGroup().inputMethodList();
+    if (imList.empty() || current != imList.front().name()) {
+        return;
+    }
+    std::string target = inputState->defaultBeforeWalk_;
+    for (const auto &name : inputState->recentIMs_) {
+        if (name != current &&
+            std::ranges::any_of(imList, [&name](const auto &item) {
+                return item.name() == name;
+            })) {
+            target = name;
+            break;
+        }
+    }
+    setDefaultInputMethodAndNotify(target);
+}
+
 InputState::InputState(InstancePrivate *d, InputContext *ic)
     : d_ptr(d), ic_(ic) {
     active_ = d->globalConfig_.activeByDefault();
@@ -548,9 +653,15 @@ void InputState::showInputMethodInformation(const std::string &name) {
     ic_->inputPanel().setOverlayMessage(Text(name));
     ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     lastInfo_ = name;
+    infoExpired_ = false;
     imInfoTimer_ = d_ptr->eventLoop_.addTimeEvent(
         CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1000000, 0,
         [this](EventSourceTime *, uint64_t) {
+            // Stay while the switch key modifier is held.
+            if (recentWalk_) {
+                infoExpired_ = true;
+                return true;
+            }
             hideInputMethodInfo();
             return true;
         });
@@ -606,6 +717,7 @@ void InputState::setLocalIM(const std::string &localIM) {
 
 void InputState::copyTo(InputContextProperty *other) {
     auto *otherState = static_cast<InputState *>(other);
+    otherState->recentIMs_ = recentIMs_;
     if (otherState->active_ == active_ && otherState->localIM_ == localIM_) {
         return;
     }
@@ -797,6 +909,13 @@ Instance::Instance(int argc, char **argv) {
             CheckInputMethodChanged imChangedRAII(ic, d);
             auto origKey = keyEvent.origKey().normalize();
 
+            // A key without a modifier leaves nothing to hold.
+            const auto commitUnlessHeld = [ic, d, origKey]() {
+                if (!origKey.hasModifier()) {
+                    d->commitRecentInputMethod(ic);
+                }
+            };
+
             struct {
                 const KeyList &list;
                 std::function<bool()> check;
@@ -805,8 +924,9 @@ Instance::Instance(int argc, char **argv) {
                 {.list = d->globalConfig_.triggerKeys(),
                  .check = [this]() { return canTrigger(); },
                  .trigger =
-                     [this, ic](bool totallyReleased) {
-                         return trigger(ic, totallyReleased);
+                     [this, ic, commitUnlessHeld](bool totallyReleased) {
+                         trigger(ic, totallyReleased);
+                         commitUnlessHeld();
                      }},
                 {.list = d->globalConfig_.altTriggerKeys(),
                  .check = [this, ic]() { return canAltTrigger(ic); },
@@ -819,10 +939,18 @@ Instance::Instance(int argc, char **argv) {
                  .trigger = [this, ic](bool) { return deactivate(ic); }},
                 {.list = d->globalConfig_.enumerateForwardKeys(),
                  .check = [this, ic]() { return canEnumerate(ic); },
-                 .trigger = [this, ic](bool) { return enumerate(ic, true); }},
+                 .trigger =
+                     [this, ic, commitUnlessHeld](bool) {
+                         enumerate(ic, true);
+                         commitUnlessHeld();
+                     }},
                 {.list = d->globalConfig_.enumerateBackwardKeys(),
                  .check = [this, ic]() { return canEnumerate(ic); },
-                 .trigger = [this, ic](bool) { return enumerate(ic, false); }},
+                 .trigger =
+                     [this, ic, commitUnlessHeld](bool) {
+                         enumerate(ic, false);
+                         commitUnlessHeld();
+                     }},
                 {.list = d->globalConfig_.enumerateGroupForwardKeys(),
                  .check = [this]() { return canChangeGroup(); },
                  .trigger = [ic, d, origKey](
@@ -865,6 +993,7 @@ Instance::Instance(int argc, char **argv) {
                 }
                 if (isSingleModifier(origKey)) {
                     inputState->totallyReleased_ = true;
+                    d->commitRecentInputMethod(ic);
                 }
             }
 
@@ -876,6 +1005,20 @@ Instance::Instance(int argc, char **argv) {
                 }
                 d->acceptGroupChange(lastKeyPressed, ic);
                 inputState->lastKeyPressed_ = Key();
+            }
+
+            // Another key, or a modifier pressed afresh, means the hold is
+            // over even if the release never arrived.
+            if (!keyEvent.isRelease() &&
+                (isModifier
+                     ? isSingleModifier(origKey)
+                     : origKey.keyListIndex(d->globalConfig_.triggerKeys()) <
+                               0 &&
+                           origKey.keyListIndex(
+                               d->globalConfig_.enumerateForwardKeys()) < 0 &&
+                           origKey.keyListIndex(
+                               d->globalConfig_.enumerateBackwardKeys()) < 0)) {
+                d->commitRecentInputMethod(ic);
             }
 
             if (!keyEvent.filtered() && !keyEvent.isRelease()) {
@@ -1194,6 +1337,7 @@ Instance::Instance(int argc, char **argv) {
             auto &icEvent = static_cast<InputContextEvent &>(event);
             auto *ic = icEvent.inputContext();
             auto *inputState = ic->propertyFor(&d->inputStateFactory_);
+            d->commitRecentInputMethod(ic);
             inputState->reset();
             if (!ic->capabilityFlags().test(
                     CapabilityFlag::ClientUnfocusCommit)) {
@@ -2255,6 +2399,8 @@ void Instance::enumerate(bool forward) {
     if (auto *ic = mostRecentInputContext()) {
         CheckInputMethodChanged imChangedRAII(ic, d);
         enumerate(ic, forward);
+        // No key is held here.
+        d->commitRecentInputMethod(ic);
     }
 }
 
@@ -2315,6 +2461,15 @@ bool Instance::trigger(InputContext *ic, bool totallyReleased) {
     auto *inputState = ic->propertyFor(&d->inputStateFactory_);
     if (!canTrigger()) {
         return false;
+    }
+    // Skipping the first input method leaves this key as the way to reach it.
+    if (d->globalConfig_.enumerateInRecentOrder() &&
+        !d->globalConfig_.enumerateSkipFirst()) {
+        d->walkRecentInputMethods(ic, true);
+        if (!d->globalConfig_.enumerateWithTriggerKeys()) {
+            d->commitRecentInputMethod(ic);
+        }
+        return true;
     }
     // Active -> inactive -> enumerate.
     // Inactive -> active -> inactive -> enumerate.
@@ -2388,6 +2543,11 @@ bool Instance::enumerate(InputContext *ic, bool forward) {
 
     if (d->globalConfig_.enumerateSkipFirst() && imList.size() <= 2) {
         return false;
+    }
+
+    if (d->globalConfig_.enumerateInRecentOrder()) {
+        d->walkRecentInputMethods(ic, forward);
+        return true;
     }
 
     auto currentIM = inputMethod(ic);
@@ -2532,6 +2692,9 @@ void Instance::activateInputMethod(InputContextEvent &event) {
                       << " [Activating]:" << entry->uniqueName();
         assert(inputState->lastIM_.empty());
         inputState->lastIM_ = entry->uniqueName();
+        if (!inputState->recentWalk_) {
+            d->recordRecentInputMethod(ic, entry->uniqueName());
+        }
     }
     auto *engine = inputMethodEngine(ic);
     if (!engine || !entry) {

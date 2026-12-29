@@ -9,8 +9,10 @@
 
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <vector>
 #include <fcitx-utils/event.h>
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/handlertable.h>
@@ -64,6 +66,15 @@ struct InputState : public InputContextProperty {
     size_t pendingGroupIndex_ = 0;
 
     std::string lastIM_;
+
+    // Used input methods, latest first.
+    std::vector<std::string> recentIMs_;
+    // Position in recentIMs_ order while the switch key modifier is held.
+    std::optional<size_t> recentWalk_;
+    // The popup time is up, but the modifier is still held.
+    bool infoExpired_ = false;
+    // Group default before the walk, which changes it on every step.
+    std::string defaultBeforeWalk_;
 
     bool lastIMChangeIsAltTrigger_ = false;
 
@@ -153,6 +164,12 @@ public:
     void navigateGroup(InputContext *ic, const Key &key, bool forward);
 
     void acceptGroupChange(const Key &key, InputContext *ic);
+
+    void recordRecentInputMethod(InputContext *ic, const std::string &name);
+    void walkRecentInputMethods(InputContext *ic, bool forward);
+    void commitRecentInputMethod(InputContext *ic);
+    // Also notifies the focused input contexts whose input method changes.
+    void setDefaultInputMethodAndNotify(const std::string &name);
 
     InstanceArgument arg_;
 

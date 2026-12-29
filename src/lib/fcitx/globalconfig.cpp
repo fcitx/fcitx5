@@ -118,6 +118,9 @@ FCITX_CONFIGURATION(
     Option<bool> enumerateSkipFirst{
         this, "EnumerateSkipFirst",
         _("Skip first input method while enumerating"), false};
+    Option<bool> enumerateInRecentOrder{this, "EnumerateInRecentOrder",
+                                        _("Cycle in recently used order"),
+                                        false};
     KeyListOption enumerateGroupForwardKeys{
         this,
         "EnumerateGroupForwardKeys",
@@ -328,6 +331,11 @@ const KeyList &GlobalConfig::enumerateBackwardKeys() const {
 bool GlobalConfig::enumerateSkipFirst() const {
     FCITX_D();
     return *d->hotkey->enumerateSkipFirst;
+}
+
+bool GlobalConfig::enumerateInRecentOrder() const {
+    FCITX_D();
+    return *d->hotkey->enumerateInRecentOrder;
 }
 
 const KeyList &GlobalConfig::enumerateGroupForwardKeys() const {
