@@ -107,16 +107,20 @@ void XCBWindow::createWindow(xcb_visualid_t vid, bool overrideRedirect) {
             return filterEvent(event);
         });
 
+    contentSurface_.reset();
     surface_.reset(cairo_xcb_surface_create(
         conn, wid_,
         vid ? xcb_aux_find_visual_by_id(screen, vid)
             : xcb_aux_find_visual_by_id(screen, screen->root_visual),
         physicalWidth_, physicalHeight_));
+    if (surface_ &&
+        cairo_surface_status(surface_.get()) != CAIRO_STATUS_SUCCESS) {
+        surface_.reset();
+    }
     if (surface_) {
         cairo_surface_set_device_scale(surface_.get(), scale_, scale_);
         ui_->setCairoDevice(cairo_surface_get_device(surface_.get()));
     }
-    contentSurface_.reset();
 
     postCreateWindow();
 }
@@ -157,8 +161,10 @@ void XCBWindow::resize(unsigned int width, unsigned int height) {
         xcb_configure_window(ui_->connection(), wid_,
                              XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
                              vals);
-        cairo_xcb_surface_set_size(surface_.get(), newPhysicalWidth,
-                                   newPhysicalHeight);
+        if (surface_) {
+            cairo_xcb_surface_set_size(surface_.get(), newPhysicalWidth,
+                                       newPhysicalHeight);
+        }
         physicalWidth_ = newPhysicalWidth;
         physicalHeight_ = newPhysicalHeight;
     }
@@ -169,6 +175,9 @@ void XCBWindow::resize(unsigned int width, unsigned int height) {
 }
 
 cairo_surface_t *XCBWindow::prerender() {
+    if (!surface_) {
+        return nullptr;
+    }
 #if 1
     contentSurface_.reset(cairo_surface_create_similar_image(
         surface_.get(), CAIRO_FORMAT_ARGB32, physicalWidth_, physicalHeight_));
@@ -176,11 +185,20 @@ cairo_surface_t *XCBWindow::prerender() {
     contentSurface_.reset(cairo_image_surface_create(
         CAIRO_FORMAT_ARGB32, physicalWidth_, physicalHeight_));
 #endif
-    cairo_surface_set_device_scale(contentSurface_.get(), scale_, scale_);
+    if (contentSurface_ &&
+        cairo_surface_status(contentSurface_.get()) != CAIRO_STATUS_SUCCESS) {
+        contentSurface_.reset();
+    }
+    if (contentSurface_) {
+        cairo_surface_set_device_scale(contentSurface_.get(), scale_, scale_);
+    }
     return contentSurface_.get();
 }
 
 void XCBWindow::render() {
+    if (!surface_ || !contentSurface_) {
+        return;
+    }
     auto *cr = cairo_create(surface_.get());
     cairo_set_operator(cr, CAIRO_OPERATOR_SOURCE);
     cairo_set_source_surface(cr, contentSurface_.get(), 0, 0);
