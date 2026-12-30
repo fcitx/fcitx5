@@ -191,6 +191,30 @@ private:
     std::string uniqueName_;
 };
 
+std::string formatInputMethodInformation(const GlobalConfig &globalConfig,
+                                         InputContext *ic,
+                                         const InputMethodEntry *entry,
+                                         InputMethodEngine *engine) {
+    if (!entry) {
+        return _("(Not available)");
+    }
+    if (!engine) {
+        return _("{0} (Not available)", entry->name());
+    }
+    const bool compact = globalConfig.compactInputMethodInformation();
+    auto name =
+        compact && !entry->label().empty() ? entry->label() : entry->name();
+    auto subModeLabel = engine->subModeLabel(*entry, *ic);
+    if (compact && !subModeLabel.empty()) {
+        return subModeLabel;
+    }
+    auto subMode = engine->subMode(*entry, *ic);
+    if (!subMode.empty()) {
+        return _("{0} ({1})", name, subMode);
+    }
+    return name;
+}
+
 } // namespace
 
 void InstanceArgument::printUsage() const {
@@ -466,27 +490,8 @@ void InstancePrivate::showInputMethodInformation(InputContext *ic) {
         return;
     }
 
-    std::string display;
-    if (engine) {
-        auto subMode = engine->subMode(*entry, *ic);
-        auto subModeLabel = engine->subModeLabel(*entry, *ic);
-        auto name = globalConfig_.compactInputMethodInformation() &&
-                            !entry->label().empty()
-                        ? entry->label()
-                        : entry->name();
-        if (globalConfig_.compactInputMethodInformation() &&
-            !subModeLabel.empty()) {
-            display = std::move(subModeLabel);
-        } else if (subMode.empty()) {
-            display = std::move(name);
-        } else {
-            display = _("{0} ({1})", name, subMode);
-        }
-    } else if (entry) {
-        display = _("{0} (Not available)", entry->name());
-    } else {
-        display = _("(Not available)");
-    }
+    auto display =
+        formatInputMethodInformation(globalConfig_, ic, entry, engine);
     if (!globalConfig_.compactInputMethodInformation() &&
         imManager.groupCount() > 1) {
         display = _("Group {0}: {1}", imManager.currentGroup().name(), display);
@@ -513,7 +518,6 @@ void InstancePrivate::showInputMethodListInformation(
                                 ? 1
                                 : 0;
     const auto currentIM = q->inputMethod(ic);
-    auto *currentEngine = q->inputMethodEngine(ic);
     const bool compact = globalConfig_.compactInputMethodInformation();
 
     auto candidateList = std::make_unique<CommonCandidateList>();
@@ -526,30 +530,12 @@ void InstancePrivate::showInputMethodListInformation(
         if (!entry) {
             continue;
         }
-        const bool isCurrent = entry->uniqueName() == currentIM;
-        if (isCurrent) {
+        if (entry->uniqueName() == currentIM) {
             currentIndex = candidateList->totalSize();
         }
-        std::string display;
-        if (compact) {
-            if (isCurrent && currentEngine) {
-                display = currentEngine->subModeLabel(*entry, *ic);
-            }
-            if (display.empty()) {
-                display = entry->label();
-            }
-            if (display.empty()) {
-                display = entry->name();
-            }
-        } else {
-            display = entry->name();
-            if (isCurrent && currentEngine) {
-                auto subMode = currentEngine->subMode(*entry, *ic);
-                if (!subMode.empty()) {
-                    display = _("{0} ({1})", display, subMode);
-                }
-            }
-        }
+        auto *engine = q->inputMethodEngine(entry->uniqueName());
+        auto display =
+            formatInputMethodInformation(globalConfig_, ic, entry, engine);
         candidateList->append<OverlaySwitchIMCandidateWord>(
             this, Text(std::move(display)), entry->uniqueName());
     }
@@ -640,8 +626,8 @@ void InputState::showInputMethodInformation(
     lastInfo_ = message.toString();
     panel.setOverlayMessage(std::move(message));
     panel.setOverlayCandidateList(std::move(candidateList));
-    ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     lastCandidateList_ = panel.overlayCandidateList();
+    ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     imInfoTimer_ = d_ptr->eventLoop_.addTimeEvent(
         CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1000000, 0,
         [this](EventSourceTime *, uint64_t) {

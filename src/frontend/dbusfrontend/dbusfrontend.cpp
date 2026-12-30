@@ -251,10 +251,15 @@ public:
         bool hasNext = false;
         int layoutHint = 0;
         if (candidateList) {
+            cursorIndex = -1;
+            int localIndex = 0;
             for (int i = 0, e = candidateList->size(); i < e; i++) {
                 const auto &candidate = candidateList->candidate(i);
                 if (candidate.isPlaceHolder()) {
                     continue;
+                }
+                if (i == candidateList->cursorIndex()) {
+                    cursorIndex = localIndex;
                 }
                 Text labelText = candidate.hasCustomLabel()
                                      ? candidate.customLabel()
@@ -269,8 +274,8 @@ public:
                 }
                 candidates.emplace_back(std::make_tuple(
                     labelText.toString(), candidateText.toString()));
+                localIndex++;
             }
-            cursorIndex = candidateList->cursorIndex();
             if (auto *pageable = candidateList->toPageable()) {
                 hasPrev = pageable->hasPrev();
                 hasNext = pageable->hasNext();
