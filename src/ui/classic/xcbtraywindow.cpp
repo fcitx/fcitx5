@@ -199,9 +199,10 @@ void XCBTrayWindow::refreshDockWindow() {
     auto cookie = xcb_get_selection_owner(ui_->connection(), atoms_[0]);
     auto reply = makeUniqueCPtr(
         xcb_get_selection_owner_reply(ui_->connection(), cookie, nullptr));
-    if (reply) {
-        dockWindow_ = reply->owner;
+    if (!reply) {
+        return;
     }
+    dockWindow_ = reply->owner;
 
     if (dockWindow_) {
         CLASSICUI_DEBUG() << "Found dock window";

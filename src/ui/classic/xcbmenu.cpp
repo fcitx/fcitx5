@@ -464,6 +464,9 @@ void XCBMenu::renderYogaNode(cairo_t *cr, YGNodeRef node) {
 }
 
 void XCBMenu::update() {
+    if (!wid_) {
+        return;
+    }
     auto *ic = lastRelevantIc();
     if (!ic) {
         ic = ui_->parent()
@@ -760,7 +763,7 @@ InputContext *XCBMenu::lastRelevantIc() {
 
 void XCBMenu::show(Rect rect, ConstrainAdjustment adjustY) {
     // FCITX_INFO() << this << " show() " << hoveredIndex_;
-    if (visible_) {
+    if (visible_ || !wid_) {
         return;
     }
     visible_ = true;
@@ -822,6 +825,9 @@ void XCBMenu::show(Rect rect, ConstrainAdjustment adjustY) {
 }
 
 void XCBMenu::raise() {
+    if (!wid_) {
+        return;
+    }
     xcb_params_configure_window_t wc;
     wc.stack_mode = XCB_STACK_MODE_ABOVE;
     xcb_aux_configure_window(ui_->connection(), wid_,

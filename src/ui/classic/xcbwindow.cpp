@@ -45,7 +45,11 @@ void XCBWindow::createWindow(xcb_visualid_t vid, bool overrideRedirect) {
         colorMapNeedFree_ = 0;
         CLASSICUI_DEBUG() << "Use shared color map: " << colorMap;
     } else if (vid) {
-        colorMapNeedFree_ = xcb_generate_id(conn);
+        auto newColorMap = xcb_generate_id(conn);
+        if (newColorMap == static_cast<xcb_colormap_t>(-1)) {
+            return;
+        }
+        colorMapNeedFree_ = newColorMap;
         xcb_create_colormap(conn, XCB_COLORMAP_ALLOC_NONE, colorMapNeedFree_,
                             screen->root, vid);
         colorMap = colorMapNeedFree_;
@@ -56,7 +60,15 @@ void XCBWindow::createWindow(xcb_visualid_t vid, bool overrideRedirect) {
         CLASSICUI_DEBUG() << "Use color map copy from parent";
     }
 
-    wid_ = xcb_generate_id(conn);
+    auto wid = xcb_generate_id(conn);
+    if (wid == static_cast<xcb_window_t>(-1)) {
+        if (colorMapNeedFree_) {
+            xcb_free_colormap(conn, colorMapNeedFree_);
+            colorMapNeedFree_ = 0;
+        }
+        return;
+    }
+    wid_ = wid;
 
     auto depth = xcb_aux_get_depth_of_visual(screen, vid);
 
@@ -158,11 +170,13 @@ void XCBWindow::resize(unsigned int width, unsigned int height) {
     auto newPhysicalHeight = physicalSizeFromLogical(height);
     if (newPhysicalWidth != physicalWidth_ ||
         newPhysicalHeight != physicalHeight_) {
-        const uint32_t vals[2] = {static_cast<uint32_t>(newPhysicalWidth),
-                                  static_cast<uint32_t>(newPhysicalHeight)};
-        xcb_configure_window(ui_->connection(), wid_,
-                             XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT,
-                             vals);
+        if (wid_) {
+            const uint32_t vals[2] = {static_cast<uint32_t>(newPhysicalWidth),
+                                      static_cast<uint32_t>(newPhysicalHeight)};
+            xcb_configure_window(
+                ui_->connection(), wid_,
+                XCB_CONFIG_WINDOW_WIDTH | XCB_CONFIG_WINDOW_HEIGHT, vals);
+        }
         if (surface_) {
             cairo_xcb_surface_set_size(surface_.get(), newPhysicalWidth,
                                        newPhysicalHeight);
