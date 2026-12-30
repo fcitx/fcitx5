@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-28 20:24+0000\n"
+"POT-Creation-Date: 2026-12-30 20:26+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -2868,7 +2868,7 @@ msgstr "D-Bus-gränssnitt:"
 
 #: data/fcitx5-diagnose.sh:986
 msgid "Using ${1} to check dbus."
-msgstr "Använder ${1} för att kontrollera DBus."
+msgstr "Använder 1 för att kontrollera D-Bus."
 
 #: data/fcitx5-diagnose.sh:991
 msgid "Owner of DBus name ${1} is ${2}."
