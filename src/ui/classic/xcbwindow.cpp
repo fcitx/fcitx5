@@ -112,7 +112,8 @@ void XCBWindow::createWindow(xcb_visualid_t vid, bool overrideRedirect) {
         vid ? xcb_aux_find_visual_by_id(screen, vid)
             : xcb_aux_find_visual_by_id(screen, screen->root_visual),
         physicalWidth_, physicalHeight_));
-    if (surface_) {
+    // An error surface must not replace the device still used by other windows.
+    if (cairo_surface_status(surface_.get()) == CAIRO_STATUS_SUCCESS) {
         cairo_surface_set_device_scale(surface_.get(), scale_, scale_);
         ui_->setCairoDevice(cairo_surface_get_device(surface_.get()));
     }
