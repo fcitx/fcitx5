@@ -6,6 +6,7 @@
  */
 #include <chrono>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <thread>
@@ -21,11 +22,14 @@
 #include "fcitx-utils/misc.h"
 #include "fcitx-utils/testing.h"
 #include "fcitx/addonmanager.h"
+#include "fcitx/candidatelist.h"
 #include "fcitx/event.h"
 #include "fcitx/inputcontextmanager.h"
 #include "fcitx/inputmethodgroup.h"
 #include "fcitx/inputmethodmanager.h"
+#include "fcitx/inputpanel.h"
 #include "fcitx/instance.h"
+#include "fcitx/text.h"
 #include "config.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
@@ -283,6 +287,238 @@ void testCustomXkbModifierReleaseWithoutGlobalState(Instance &instance) {
 }
 #endif
 
+void testInputMethodListOverlay(Instance &instance) {
+    instance.eventDispatcher().schedule([&instance]() {
+        RawConfig savedConfig;
+        instance.globalConfig().save(savedConfig);
+
+        FCITX_ASSERT(instance.globalConfig().showInputMethodList() ==
+                     !(isAndroid() || isIOS()));
+
+        auto loadConfig = [&](bool compact, bool skipFirst, bool showInfo,
+                              bool showList = true, bool showFirst = true) {
+            RawConfig config;
+            config.setValueByPath("Hotkey/TriggerKeys/0", "Control+space");
+            config.setValueByPath("Hotkey/AltTriggerKeys/0", "Shift_L");
+            config.setValueByPath("Hotkey/EnumerateForwardKeys/0",
+                                  "Control+Shift+space");
+            config.setValueByPath("Hotkey/EnumerateSkipFirst",
+                                  skipFirst ? "True" : "False");
+            config.setValueByPath("Behavior/ShowInputMethodInformation",
+                                  showInfo ? "True" : "False");
+            config.setValueByPath("Behavior/ShowInputMethodList",
+                                  showList ? "True" : "False");
+            config.setValueByPath("Behavior/CompactInputMethodInformation",
+                                  compact ? "True" : "False");
+            config.setValueByPath("Behavior/ShowFirstInputMethodInformation",
+                                  showFirst ? "True" : "False");
+            instance.globalConfig().load(config, /*partial=*/true);
+        };
+
+        auto &imManager = instance.inputMethodManager();
+        auto *testfrontend = instance.addonManager().addon("testfrontend");
+        auto uuid =
+            testfrontend->call<ITestFrontend::createInputContext>("testapp");
+        auto *ic = instance.inputContextManager().findByUUID(uuid);
+        FCITX_ASSERT(ic);
+        ic->focusIn();
+
+        // 1. Compact mode with ShowInputMethodList = true -> Toggle,
+        // AltTrigger, and Enumerate all display Horizontal label list.
+        loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
+                   /*showList=*/true);
+        {
+            auto group = imManager.currentGroup();
+            group.inputMethodList().clear();
+            group.inputMethodList().emplace_back("testim-label1");
+            group.inputMethodList().emplace_back("testim-label2");
+            group.setDefaultInputMethod("testim-label2");
+            imManager.setGroup(std::move(group));
+        }
+        instance.setCurrentInputMethod(ic, "testim-label1", false);
+
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+space"), false));
+        testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+Control_L"), true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
+        auto list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Horizontal);
+        FCITX_ASSERT(list->size() == 2);
+        FCITX_ASSERT(list->cursorIndex() == 1);
+        FCITX_ASSERT(list->label(0).empty());
+        FCITX_ASSERT(list->candidate(0).text().toString() == "L1");
+        FCITX_ASSERT(list->candidate(1).text().toString() == "L2");
+
+        // AltTrigger also shows list overlay.
+        testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("Shift_L"),
+                                                        false);
+        testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Shift+Shift_L"), true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->cursorIndex() == 0);
+
+        // Typing a non-modifier key actively hides our overlay.
+        testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
+        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
+
+        // Clicking a candidate in overlay switches IM.
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+Shift+space"), false));
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->cursorIndex() == 1);
+        list->candidate(0).select(ic);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+Shift+Shift_L"), true);
+        testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+Control_L"), true);
+
+        // 2. ShowInputMethodList = false falls back to old single-line overlay
+        // for both Toggle and Enumerate.
+        loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
+                   /*showList=*/false);
+        FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+space"), false));
+        testfrontend->call<ITestFrontend::sendKeyEvent>(
+            uuid, Key("Control+Control_L"), true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() == "L2");
+        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+
+        instance.enumerate(true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() == "L1");
+        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+
+        // 3. Non-compact mode (full names) -> Vertical list with full names.
+        loadConfig(/*compact=*/false, /*skipFirst=*/false, /*showInfo=*/true,
+                   /*showList=*/true);
+        {
+            auto group = imManager.currentGroup();
+            group.inputMethodList().clear();
+            group.inputMethodList().emplace_back("keyboard-us");
+            group.inputMethodList().emplace_back("testim-label1");
+            group.inputMethodList().emplace_back("testim-label2");
+            group.setDefaultInputMethod("testim-label1");
+            imManager.setGroup(std::move(group));
+        }
+        instance.setCurrentInputMethod(ic, "keyboard-us", false);
+        instance.enumerate(true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Vertical);
+        FCITX_ASSERT(list->size() == 3);
+        FCITX_ASSERT(list->cursorIndex() == 1);
+        FCITX_ASSERT(list->candidate(0).text().toString() ==
+                     "Test IM keyboard");
+        FCITX_ASSERT(list->candidate(1).text().toString() == "Test IM Label 1");
+        FCITX_ASSERT(list->candidate(2).text().toString() == "Test IM Label 2");
+
+        // 4. Compact mode stays Horizontal; entries without a label fall back
+        // to their name individually.
+        loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
+                   /*showList=*/true);
+        instance.enumerate(true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Horizontal);
+        FCITX_ASSERT(list->size() == 3);
+        FCITX_ASSERT(list->cursorIndex() == 2);
+        FCITX_ASSERT(list->candidate(0).text().toString() ==
+                     "Test IM keyboard");
+        FCITX_ASSERT(list->candidate(1).text().toString() == "L1");
+        FCITX_ASSERT(list->candidate(2).text().toString() == "L2");
+
+        // 5. EnumerateSkipFirst omits the first IM on Enumerate, but keeps it
+        // on Toggle.
+        loadConfig(/*compact=*/true, /*skipFirst=*/true, /*showInfo=*/true,
+                   /*showList=*/true);
+        instance.enumerate(true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Horizontal);
+        FCITX_ASSERT(list->size() == 2);
+        FCITX_ASSERT(list->cursorIndex() == 0);
+        FCITX_ASSERT(list->candidate(0).text().toString() == "L1");
+        FCITX_ASSERT(list->candidate(1).text().toString() == "L2");
+
+        instance.toggle();
+        FCITX_ASSERT(instance.inputMethod(ic) == "keyboard-us");
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->size() == 3);
+        FCITX_ASSERT(list->cursorIndex() == 0);
+
+        // 6. ShowFirstInputMethodInformation = false suppresses list on Toggle
+        // back to first IM.
+        loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
+                   /*showList=*/true, /*showFirst=*/false);
+        instance.toggle();
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        FCITX_ASSERT(ic->inputPanel().overlayCandidateList());
+        ic->inputPanel().reset();
+        instance.toggle();
+        FCITX_ASSERT(instance.inputMethod(ic) == "keyboard-us");
+        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+
+        // 7. Third-party overlay must not be clobbered when user types a key.
+        auto customList = std::make_unique<DisplayOnlyCandidateList>();
+        customList->setContent(std::vector<std::string>{"Custom"});
+        ic->inputPanel().setOverlayMessage(Text("CustomTitle"));
+        ic->inputPanel().setOverlayCandidateList(std::move(customList));
+        testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
+                     "CustomTitle");
+        FCITX_ASSERT(ic->inputPanel().overlayCandidateList());
+        ic->inputPanel().reset();
+
+        // 8. ShowInputMethodInformation = false suppresses switching overlay,
+        // while showCustomInputMethodInformation still displays message +
+        // candidate list.
+        loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/false,
+                   /*showList=*/true);
+        instance.enumerate(true);
+        FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
+        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
+
+        auto customCandidates = std::make_unique<DisplayOnlyCandidateList>();
+        customCandidates->setContent(
+            std::vector<std::string>{"Item 1", "Item 2"});
+        customCandidates->setCursorIndex(1);
+        instance.showCustomInputMethodInformation(ic, Text("Custom Header"),
+                                                  std::move(customCandidates));
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
+                     "Custom Header");
+        list = ic->inputPanel().overlayCandidateList();
+        FCITX_ASSERT(list);
+        FCITX_ASSERT(list->size() == 2);
+        FCITX_ASSERT(list->cursorIndex() == 1);
+        FCITX_ASSERT(list->candidate(0).text().toString() == "Item 1");
+        FCITX_ASSERT(list->candidate(1).text().toString() == "Item 2");
+
+        testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
+        FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
+        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+
+        testfrontend->call<ITestFrontend::destroyInputContext>(uuid);
+        instance.globalConfig().load(savedConfig);
+    });
+}
+
 } // namespace
 
 int main() {
@@ -309,6 +545,7 @@ int main() {
 #ifdef ENABLE_KEYBOARD
     testCustomXkbModifierReleaseWithoutGlobalState(instance);
 #endif
+    testInputMethodListOverlay(instance);
     instance.eventDispatcher().schedule([&instance]() { instance.exit(); });
     instance.exec();
     return 0;

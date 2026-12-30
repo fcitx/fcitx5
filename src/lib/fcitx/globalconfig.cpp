@@ -216,6 +216,10 @@ FCITX_CONFIGURATION(
     Option<bool> showFirstInputMethodInformation{
         this, "ShowFirstInputMethodInformation",
         _("Show first input method information"), true};
+    Option<bool> showInputMethodList{
+        this, "ShowInputMethodList",
+        _("Show input method list when switching input method"),
+        !(isAndroid() || isIOS())};
     Option<int, IntConstrain> defaultPageSize{this, "DefaultPageSize",
                                               _("Default Candidates per page"),
                                               5, IntConstrain(1, 10)};
@@ -373,6 +377,11 @@ bool GlobalConfig::compactInputMethodInformation() const {
 bool GlobalConfig::showFirstInputMethodInformation() const {
     FCITX_D();
     return d->behavior->showFirstInputMethodInformation.value();
+}
+
+bool GlobalConfig::showInputMethodList() const {
+    FCITX_D();
+    return d->behavior->showInputMethodList.value();
 }
 
 PropertyPropagatePolicy GlobalConfig::shareInputState() const {

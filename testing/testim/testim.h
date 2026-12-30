@@ -28,6 +28,10 @@ public:
         result.push_back(InputMethodEntry("testim", "Test IM", "en", "testim"));
         result.push_back(
             InputMethodEntry("testim2", "Test IM", "en", "testim"));
+        result.emplace_back("testim-label1", "Test IM Label 1", "en", "testim")
+            .setLabel("L1");
+        result.emplace_back("testim-label2", "Test IM Label 2", "en", "testim")
+            .setLabel("L2");
         return result;
     }
     void keyEvent(const InputMethodEntry &entry, KeyEvent &keyEvent) override;
