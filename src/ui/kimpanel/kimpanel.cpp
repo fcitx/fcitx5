@@ -381,10 +381,14 @@ void Kimpanel::updateInputPanel(InputContext *inputContext) {
         }
         auxDownIsEmpty_ = auxDownString.empty();
         if (candidateList) {
+            int localIndex = 0;
             for (int i = 0, e = candidateList->size(); i < e; i++) {
                 const auto &candidate = candidateList->candidate(i);
                 if (candidate.isPlaceHolder()) {
                     continue;
+                }
+                if (i == candidateList->cursorIndex()) {
+                    pos = localIndex;
                 }
                 Text labelText = candidate.hasCustomLabel()
                                      ? candidate.customLabel()
@@ -402,12 +406,12 @@ void Kimpanel::updateInputPanel(InputContext *inputContext) {
                 }
                 texts.push_back(candidateText.toString());
                 attrs.emplace_back("");
+                localIndex++;
             }
             if (auto *pageable = candidateList->toPageable()) {
                 hasPrev = pageable->hasPrev();
                 hasNext = pageable->hasNext();
             }
-            pos = candidateList->cursorIndex();
             if (pos >= 0) {
                 pos += (auxDownString.empty() ? 0 : 1);
             }

@@ -30,6 +30,7 @@
 #include "fcitx/inputpanel.h"
 #include "fcitx/instance.h"
 #include "fcitx/text.h"
+#include "fcitx/userinterface.h"
 #include "config.h"
 #include "testdir.h"
 #include "testfrontend_public.h"
@@ -513,6 +514,44 @@ void testInputMethodListOverlay(Instance &instance) {
         testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
         FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+
+        // 9. A synchronous InputContextUpdateUI watcher replacing the overlay
+        // candidate list must not be treated as timer-owned on cleanup.
+        {
+            std::shared_ptr<CandidateList> replacementPtr;
+            auto watcher = instance.watchEvent(
+                EventType::InputContextUpdateUI, EventWatcherPhase::Default,
+                [ic, &replacementPtr](Event &event) {
+                    auto &uiEvent =
+                        static_cast<InputContextUpdateUIEvent &>(event);
+                    if (uiEvent.inputContext() == ic &&
+                        uiEvent.component() ==
+                            UserInterfaceComponent::InputPanel &&
+                        !replacementPtr) {
+                        auto replacement =
+                            std::make_unique<DisplayOnlyCandidateList>();
+                        replacement->setContent(
+                            std::vector<std::string>{"Replaced"});
+                        ic->inputPanel().setOverlayCandidateList(
+                            std::move(replacement));
+                        replacementPtr =
+                            ic->inputPanel().overlayCandidateList();
+                    }
+                });
+            auto initialCandidates =
+                std::make_unique<DisplayOnlyCandidateList>();
+            initialCandidates->setContent(std::vector<std::string>{"Initial"});
+            instance.showCustomInputMethodInformation(
+                ic, Text(), std::move(initialCandidates));
+            FCITX_ASSERT(replacementPtr);
+            FCITX_ASSERT(ic->inputPanel().overlayCandidateList() ==
+                         replacementPtr);
+            testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"),
+                                                            false);
+            FCITX_ASSERT(ic->inputPanel().overlayCandidateList() ==
+                         replacementPtr);
+            ic->inputPanel().reset();
+        }
 
         testfrontend->call<ITestFrontend::destroyInputContext>(uuid);
         instance.globalConfig().load(savedConfig);
