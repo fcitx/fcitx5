@@ -343,6 +343,9 @@ void XCBConnection::processEvent() {
     auto events = reader_->events();
     for (const auto &event : events) {
         for (auto &callback : filters_.view()) {
+            if (xcb_connection_has_error(conn_.get())) {
+                return;
+            }
             if (callback(conn_.get(), event.get())) {
                 break;
             }
