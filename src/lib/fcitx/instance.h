@@ -18,6 +18,7 @@
 #include <fcitx-utils/eventdispatcher.h>
 #include <fcitx-utils/handlertable.h>
 #include <fcitx-utils/macros.h>
+#include <fcitx/candidatelist.h>
 #include <fcitx/event.h>
 #include <fcitx/fcitxcore_export.h>
 #include <fcitx/globalconfig.h>
@@ -508,6 +509,23 @@ public:
      */
     void showCustomInputMethodInformation(InputContext *ic,
                                           const std::string &message);
+
+    /**
+     * Show a small popup with input popup window with custom message and
+     * candidate list.
+     *
+     * The popup will be hidden after certain amount of time. The popup will
+     * always be displayed, regardless of the showInputMethodInformation in
+     * global config.
+     *
+     * @param ic input context.
+     * @param message message text to be displayed
+     * @param candidateList candidate list to be displayed
+     * @since 5.1.26
+     */
+    void showCustomInputMethodInformation(
+        InputContext *ic, Text message,
+        std::unique_ptr<CandidateList> candidateList);
 
     /**
      * Check if need to invoke Instance::refresh.

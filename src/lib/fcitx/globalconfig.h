@@ -66,6 +66,14 @@ public:
     bool showInputMethodInformationWhenFocusIn() const;
     bool compactInputMethodInformation() const;
     bool showFirstInputMethodInformation() const;
+    /**
+     * Show input method list instead of single input method information when
+     * switching input method.
+     *
+     * @return whether to show input method list
+     * @since 5.1.26
+     */
+    bool showInputMethodList() const;
     PropertyPropagatePolicy shareInputState() const;
     bool preeditEnabledByDefault() const;
 

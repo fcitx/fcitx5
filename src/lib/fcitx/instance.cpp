@@ -52,6 +52,7 @@
 #include "fcitx-utils/utf8.h"
 #include "../../modules/notifications/notifications_public.h"
 #include "addonmanager.h"
+#include "candidatelist.h"
 #include "event.h"
 #include "focusgroup.h"
 #include "globalconfig.h"
@@ -171,6 +172,24 @@ uint32_t keyStatesToXkbMask(KeyStates states) {
     return static_cast<uint32_t>(states);
 }
 #endif
+
+class OverlaySwitchIMCandidateWord : public CandidateWord {
+public:
+    OverlaySwitchIMCandidateWord(InstancePrivate *d, Text text,
+                                 std::string uniqueName)
+        : CandidateWord(std::move(text)), d_(d),
+          uniqueName_(std::move(uniqueName)) {}
+
+    void select(InputContext *inputContext) const override {
+        auto *inputState = inputContext->propertyFor(&d_->inputStateFactory_);
+        inputState->hideInputMethodInfo();
+        d_->q_func()->setCurrentInputMethod(inputContext, uniqueName_, false);
+    }
+
+private:
+    InstancePrivate *d_;
+    std::string uniqueName_;
+};
 
 } // namespace
 
@@ -472,7 +491,78 @@ void InstancePrivate::showInputMethodInformation(InputContext *ic) {
         imManager.groupCount() > 1) {
         display = _("Group {0}: {1}", imManager.currentGroup().name(), display);
     }
-    inputState->showInputMethodInformation(display);
+    inputState->showInputMethodInformation(
+        display.empty() ? Text() : Text(std::move(display)));
+}
+
+void InstancePrivate::showInputMethodListInformation(
+    InputContext *ic, InputMethodSwitchedReason reason) {
+    if (!globalConfig_.showInputMethodInformation()) {
+        return;
+    }
+    FCITX_Q();
+    auto *inputState = ic->propertyFor(&inputStateFactory_);
+    if (reason != InputMethodSwitchedReason::Enumerate &&
+        !inputState->isActive() &&
+        !globalConfig_.showFirstInputMethodInformation()) {
+        return;
+    }
+    const auto &imList = imManager_.currentGroup().inputMethodList();
+    const size_t startIdx = (reason == InputMethodSwitchedReason::Enumerate &&
+                             globalConfig_.enumerateSkipFirst())
+                                ? 1
+                                : 0;
+    const auto currentIM = q->inputMethod(ic);
+    auto *currentEngine = q->inputMethodEngine(ic);
+    const bool compact = globalConfig_.compactInputMethodInformation();
+
+    auto candidateList = std::make_unique<CommonCandidateList>();
+    candidateList->setPageSize(10);
+    candidateList->setLayoutHint(compact ? CandidateLayoutHint::Horizontal
+                                         : CandidateLayoutHint::Vertical);
+    int currentIndex = -1;
+    for (size_t i = startIdx; i < imList.size(); i++) {
+        const auto *entry = imManager_.entry(imList[i].name());
+        if (!entry) {
+            continue;
+        }
+        const bool isCurrent = entry->uniqueName() == currentIM;
+        if (isCurrent) {
+            currentIndex = candidateList->totalSize();
+        }
+        std::string display;
+        if (compact) {
+            if (isCurrent && currentEngine) {
+                display = currentEngine->subModeLabel(*entry, *ic);
+            }
+            if (display.empty()) {
+                display = entry->label();
+            }
+            if (display.empty()) {
+                display = entry->name();
+            }
+        } else {
+            display = entry->name();
+            if (isCurrent && currentEngine) {
+                auto subMode = currentEngine->subMode(*entry, *ic);
+                if (!subMode.empty()) {
+                    display = _("{0} ({1})", display, subMode);
+                }
+            }
+        }
+        candidateList->append<OverlaySwitchIMCandidateWord>(
+            this, Text(std::move(display)), entry->uniqueName());
+    }
+    if (candidateList->empty()) {
+        showInputMethodInformation(ic);
+        return;
+    }
+    if (currentIndex >= 0) {
+        candidateList->setPage(currentIndex / candidateList->pageSize());
+        candidateList->setGlobalCursorIndex(currentIndex);
+    }
+
+    inputState->showInputMethodInformation(Text(), std::move(candidateList));
 }
 
 bool InstancePrivate::canActivate(InputContext *ic) {
@@ -544,10 +634,14 @@ InputState::InputState(InstancePrivate *d, InputContext *ic)
 #endif
 }
 
-void InputState::showInputMethodInformation(const std::string &name) {
-    ic_->inputPanel().setOverlayMessage(Text(name));
+void InputState::showInputMethodInformation(
+    Text message, std::unique_ptr<CandidateList> candidateList) {
+    auto &panel = ic_->inputPanel();
+    lastInfo_ = message.toString();
+    panel.setOverlayMessage(std::move(message));
+    panel.setOverlayCandidateList(std::move(candidateList));
     ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
-    lastInfo_ = name;
+    lastCandidateList_ = panel.overlayCandidateList();
     imInfoTimer_ = d_ptr->eventLoop_.addTimeEvent(
         CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1000000, 0,
         [this](EventSourceTime *, uint64_t) {
@@ -641,9 +735,19 @@ void InputState::hideInputMethodInfo() {
     }
     imInfoTimer_.reset();
     auto &panel = ic_->inputPanel();
-    if (panel.overlayMessage().size() == 1 &&
-        panel.overlayMessage().stringAt(0) == lastInfo_) {
+    bool updated = false;
+    if (!lastInfo_.empty() && panel.overlayMessage().toString() == lastInfo_) {
         panel.setOverlayMessage(Text());
+        updated = true;
+    }
+    if (auto lastCandidate = lastCandidateList_.lock();
+        lastCandidate && panel.overlayCandidateList() == lastCandidate) {
+        panel.setOverlayCandidateList(nullptr);
+        updated = true;
+    }
+    lastInfo_.clear();
+    lastCandidateList_.reset();
+    if (updated) {
         ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     }
 }
@@ -1276,7 +1380,11 @@ Instance::Instance(int argc, char **argv) {
                  icEvent.reason() != InputMethodSwitchedReason::Deactivate)) {
                 return;
             }
-            showInputMethodInformation(ic);
+            if (d->globalConfig_.showInputMethodList()) {
+                d->showInputMethodListInformation(ic, icEvent.reason());
+            } else {
+                showInputMethodInformation(ic);
+            }
         }));
     d->eventWatchers_.emplace_back(
         d->watchEvent(EventType::InputMethodGroupChanged,
@@ -2624,10 +2732,18 @@ void Instance::showInputMethodInformation(InputContext *ic) {
 
 void Instance::showCustomInputMethodInformation(InputContext *ic,
                                                 const std::string &message) {
+    showCustomInputMethodInformation(
+        ic, message.empty() ? Text() : Text(message), nullptr);
+}
+
+void Instance::showCustomInputMethodInformation(
+    InputContext *ic, Text message,
+    std::unique_ptr<CandidateList> candidateList) {
     FCITX_DEBUG() << "Input method switched";
     FCITX_D();
     auto *inputState = ic->propertyFor(&d->inputStateFactory_);
-    inputState->showInputMethodInformation(message);
+    inputState->showInputMethodInformation(std::move(message),
+                                           std::move(candidateList));
 }
 
 bool Instance::checkUpdate() const {
