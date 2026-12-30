@@ -18,6 +18,7 @@
 #include <string_view>
 #include <system_error>
 #include <vector>
+#include <cairo-xcb.h>
 #include <cairo.h>
 #include <xcb/randr.h>
 #include <xcb/xcb.h>
@@ -825,8 +826,12 @@ void XCBUI::destroyCairoDevice(cairo_device_t *device) {
 }
 
 void XCBUI::setCairoDevice(cairo_device_t *device) {
-    if (device_.get() != device) {
-        device_.reset();
+    if (!device || cairo_device_status(device) != CAIRO_STATUS_SUCCESS ||
+        cairo_device_get_type(device) != CAIRO_DEVICE_TYPE_XCB ||
+        cairo_xcb_device_get_connection(device) != conn_) {
+        return;
+    }
+    if (!device_) {
         device_.reset(cairo_device_reference(device));
     }
 }
