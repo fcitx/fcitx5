@@ -54,7 +54,7 @@ bool CandidateMenu::show(InputContext *inputContext, size_t candidateIndex) {
     if (!inputContext || !context_ || !layout_) {
         return false;
     }
-    auto candidateList = inputContext->inputPanel().candidateList();
+    auto candidateList = inputContext->inputPanel().candidateListForDisplay();
     if (!candidateList) {
         return false;
     }
@@ -173,7 +173,7 @@ void CandidateMenu::Selection::activate() const {
     if (!context) {
         return;
     }
-    auto currentCandidateList = context->inputPanel().candidateList();
+    auto currentCandidateList = context->inputPanel().candidateListForDisplay();
     if (!currentCandidateList || currentCandidateList != candidateList.lock()) {
         return;
     }
