@@ -612,8 +612,11 @@ void XCBMenu::update() {
         updateBlur();
     }
 
-    cairo_t *c = cairo_create(prerender());
-    auto surface = cairo_get_target(c);
+    auto *surface = prerender();
+    if (!surface) {
+        return;
+    }
+    cairo_t *c = cairo_create(surface);
     auto surfaceWidth = cairo_image_surface_get_width(surface);
     auto surfaceHeight = cairo_image_surface_get_height(surface);
     auto renderWidth = surfaceWidth / scale_;

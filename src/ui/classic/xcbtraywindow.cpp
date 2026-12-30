@@ -411,6 +411,9 @@ void XCBTrayWindow::update() {
 }
 
 void XCBTrayWindow::render() {
+    if (!surface_ || !contentSurface_) {
+        return;
+    }
     if (trayDepth_ != 32) {
         xcb_clear_area(ui_->connection(), false, wid_, 0, 0, width(), height());
     }
