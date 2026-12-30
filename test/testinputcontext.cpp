@@ -18,11 +18,13 @@
 #include "fcitx-utils/macros.h"
 #include "fcitx-utils/testing.h"
 #include "fcitx/addonmanager.h"
+#include "fcitx/candidatelist.h"
 #include "fcitx/event.h"
 #include "fcitx/focusgroup.h"
 #include "fcitx/inputcontext.h"
 #include "fcitx/inputcontextmanager.h"
 #include "fcitx/inputcontextproperty.h"
+#include "fcitx/inputpanel.h"
 #include "fcitx/instance.h"
 #include "fcitx/text.h"
 #include "fcitx/userinterface.h"
@@ -335,6 +337,54 @@ void test_event_blocking() {
     FCITX_ASSERT(!ic->hasPendingEventsStrictOrder());
 }
 
+void test_overlay_panel() {
+    InputContextManager manager;
+    auto ic = std::make_unique<TestInputContext>(manager, "Firefox");
+    auto &panel = ic->inputPanel();
+
+    FCITX_ASSERT(panel.empty());
+    FCITX_ASSERT(panel.overlayMessage().empty());
+    FCITX_ASSERT(!panel.overlayCandidateList());
+    FCITX_ASSERT(!panel.candidateListForDisplay());
+
+    panel.setOverlayMessage(Text("Switch group"));
+    auto candidates = std::make_unique<DisplayOnlyCandidateList>();
+    candidates->setContent(std::vector<std::string>{"Group 1", "Group 2"});
+    candidates->setCursorIndex(1);
+    candidates->setLayoutHint(CandidateLayoutHint::Vertical);
+    panel.setOverlayCandidateList(std::move(candidates));
+
+    FCITX_ASSERT(panel.empty());
+    FCITX_ASSERT(panel.overlayMessage().toString() == "Switch group");
+    FCITX_ASSERT(panel.overlayCandidateList());
+    FCITX_ASSERT(panel.candidateListForDisplay() ==
+                 panel.overlayCandidateList());
+    FCITX_ASSERT(panel.overlayCandidateList()->size() == 2);
+    FCITX_ASSERT(panel.overlayCandidateList()->cursorIndex() == 1);
+    FCITX_ASSERT(panel.overlayCandidateList()->layoutHint() ==
+                 CandidateLayoutHint::Vertical);
+    FCITX_ASSERT(panel.overlayCandidateList()->candidate(0).text().toString() ==
+                 "Group 1");
+    FCITX_ASSERT(panel.overlayCandidateList()->candidate(1).text().toString() ==
+                 "Group 2");
+
+    panel.setAuxUp(Text("Regular aux"));
+    FCITX_ASSERT(!panel.empty());
+    FCITX_ASSERT(panel.overlayCandidateList());
+    FCITX_ASSERT(!panel.candidateListForDisplay());
+
+    auto regularCandidates = std::make_unique<DisplayOnlyCandidateList>();
+    regularCandidates->setContent(std::vector<std::string>{"Cand 1"});
+    panel.setCandidateList(std::move(regularCandidates));
+    FCITX_ASSERT(panel.candidateListForDisplay() == panel.candidateList());
+
+    panel.reset();
+    FCITX_ASSERT(panel.empty());
+    FCITX_ASSERT(panel.overlayMessage().empty());
+    FCITX_ASSERT(!panel.overlayCandidateList());
+    FCITX_ASSERT(!panel.candidateListForDisplay());
+}
+
 void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {
     dispatcher->schedule([dispatcher, instance]() {
         auto *testfrontend = instance->addonManager().addon("testfrontend");
@@ -451,6 +501,7 @@ int main() {
     test_property();
     test_preedit_override();
     test_event_blocking();
+    test_overlay_panel();
     test_custom_panel();
     test_ic_v2();
 

@@ -54,10 +54,23 @@ void TestUI::printStatusArea(InputContext *inputContext) {
 
 void TestUI::printInputPanel(InputContext *inputContext) {
     auto &inputPanel = inputContext->inputPanel();
-    auto preedit = instance_->outputFilter(inputContext, inputPanel.preedit());
+    Text preedit;
+    Text auxUp;
+    Text auxDown;
+    std::shared_ptr<CandidateList> candidateList;
+    const bool isOverlay = inputPanel.empty();
+    if (!isOverlay) {
+        preedit = instance_->outputFilter(inputContext, inputPanel.preedit());
+        auxUp = instance_->outputFilter(inputContext, inputPanel.auxUp());
+        auxDown = instance_->outputFilter(inputContext, inputPanel.auxDown());
+        candidateList = inputPanel.candidateList();
+    } else {
+        if (!inputPanel.overlayMessage().empty()) {
+            auxUp = inputPanel.overlayMessage();
+        }
+        candidateList = inputPanel.overlayCandidateList();
+    }
     auto preeditString = preedit.toString();
-    auto auxUp = instance_->outputFilter(inputContext, inputPanel.auxUp());
-    auto auxDown = instance_->outputFilter(inputContext, inputPanel.auxDown());
     auto cursor = preedit.cursor();
     if (cursor >= 0) {
         preeditString.insert(cursor, "|");
@@ -69,12 +82,16 @@ void TestUI::printInputPanel(InputContext *inputContext) {
     FCITX_ASSERT(utf8::validate(auxDown.toString()));
     std::cerr << "AuxDown: " << auxDown.toString() << std::endl;
     std::cerr << "Candidates: " << std::endl;
-    if (auto candidateList = inputPanel.candidateList()) {
+    if (candidateList) {
         for (int i = 0; i < candidateList->size(); i++) {
-            auto label =
-                instance_->outputFilter(inputContext, candidateList->label(i));
-            auto candidate = instance_->outputFilter(
-                inputContext, candidateList->candidate(i).text());
+            auto label = isOverlay ? candidateList->label(i)
+                                   : instance_->outputFilter(
+                                         inputContext, candidateList->label(i));
+            auto candidate =
+                isOverlay
+                    ? candidateList->candidate(i).text()
+                    : instance_->outputFilter(
+                          inputContext, candidateList->candidate(i).text());
             FCITX_ASSERT(utf8::validate(candidate.toString()));
             std::cerr << label.toString() << " " << candidate.toString()
                       << std::endl;

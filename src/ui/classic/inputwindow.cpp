@@ -372,13 +372,17 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
     Text auxUp;
     Text auxDown;
     std::shared_ptr<CandidateList> candidateList;
-    if (!inputPanel.empty()) {
+    const bool isOverlay = inputPanel.empty();
+    if (!isOverlay) {
         preedit = instance->outputFilter(inputContext, inputPanel.preedit());
         auxUp = instance->outputFilter(inputContext, inputPanel.auxUp());
         auxDown = instance->outputFilter(inputContext, inputPanel.auxDown());
         candidateList = inputPanel.candidateList();
-    } else if (!inputPanel.overlayMessage().empty()) {
-        auxUp = inputPanel.overlayMessage();
+    } else {
+        if (!inputPanel.overlayMessage().empty()) {
+            auxUp = inputPanel.overlayMessage();
+        }
+        candidateList = inputPanel.overlayCandidateList();
     }
     pango_layout_set_single_paragraph_mode(upperLayout_.get(), true);
     setTextToLayout(inputContext, upperLayout_.get(), nullptr, nullptr,
@@ -421,17 +425,23 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
                                  ? candidate.customLabel()
                                  : candidateList->label(i);
 
-            labelText = instance->outputFilter(inputContext, labelText);
+            if (!isOverlay) {
+                labelText = instance->outputFilter(inputContext, labelText);
+            }
             setTextToMultilineLayout(inputContext,
                                      candidateLayouts_[localIndex].label,
                                      labelText, TextType::Label);
             auto candidateText =
-                instance->outputFilter(inputContext, candidate.text());
+                isOverlay
+                    ? candidate.text()
+                    : instance->outputFilter(inputContext, candidate.text());
             setTextToMultilineLayout(inputContext,
                                      candidateLayouts_[localIndex].text,
                                      candidateText, TextType::Regular);
             auto realCommentText =
-                instance->outputFilter(inputContext, candidate.comment());
+                isOverlay
+                    ? candidate.comment()
+                    : instance->outputFilter(inputContext, candidate.comment());
             Text commentText;
             if (!realCommentText.empty()) {
                 if (candidate.spaceBetweenComment()) {
@@ -750,7 +760,8 @@ void InputWindow::click(int x, int y) {
     if (!inputContext) {
         return;
     }
-    const auto candidateList = inputContext->inputPanel().candidateList();
+    const auto candidateList =
+        inputContext->inputPanel().candidateListForDisplay();
     if (!candidateList) {
         return;
     }
@@ -785,7 +796,8 @@ void InputWindow::wheel(bool up) {
     if (!inputContext) {
         return;
     }
-    const auto candidateList = inputContext->inputPanel().candidateList();
+    const auto candidateList =
+        inputContext->inputPanel().candidateListForDisplay();
     if (!candidateList) {
         return;
     }

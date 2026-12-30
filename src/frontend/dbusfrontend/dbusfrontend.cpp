@@ -230,13 +230,17 @@ public:
         Text auxUp;
         Text auxDown;
         std::shared_ptr<CandidateList> candidateList;
-        if (!inputPanel().empty()) {
+        const bool isOverlay = inputPanel().empty();
+        if (!isOverlay) {
             preedit = instance->outputFilter(this, inputPanel().preedit());
             auxUp = instance->outputFilter(this, inputPanel().auxUp());
             auxDown = instance->outputFilter(this, inputPanel().auxDown());
             candidateList = inputPanel().candidateList();
-        } else if (!inputPanel().overlayMessage().empty()) {
-            auxUp = inputPanel().overlayMessage();
+        } else {
+            if (!inputPanel().overlayMessage().empty()) {
+                auxUp = inputPanel().overlayMessage();
+            }
+            candidateList = inputPanel().overlayCandidateList();
         }
         int cursorIndex = 0;
 
@@ -255,10 +259,14 @@ public:
                 Text labelText = candidate.hasCustomLabel()
                                      ? candidate.customLabel()
                                      : candidateList->label(i);
-                labelText = instance->outputFilter(this, labelText);
-                Text candidateText = instance->outputFilter(
-                    this, candidate.textWithComment(
-                              candidate.spaceBetweenComment() ? " " : ""));
+                if (!isOverlay) {
+                    labelText = instance->outputFilter(this, labelText);
+                }
+                Text candidateText = candidate.textWithComment(
+                    candidate.spaceBetweenComment() ? " " : "");
+                if (!isOverlay) {
+                    candidateText = instance->outputFilter(this, candidateText);
+                }
                 candidates.emplace_back(std::make_tuple(
                     labelText.toString(), candidateText.toString()));
             }
@@ -378,7 +386,7 @@ public:
 
     void prevPage() {
         CHECK_SENDER_OR_RETURN;
-        if (auto candidateList = inputPanel().candidateList()) {
+        if (auto candidateList = inputPanel().candidateListForDisplay()) {
             if (auto *pageable = candidateList->toPageable()) {
                 if (pageable->hasPrev()) {
                     pageable->prev();
@@ -390,7 +398,7 @@ public:
 
     void nextPage() {
         CHECK_SENDER_OR_RETURN;
-        if (auto candidateList = inputPanel().candidateList()) {
+        if (auto candidateList = inputPanel().candidateListForDisplay()) {
             if (auto *pageable = candidateList->toPageable()) {
                 if (pageable->hasNext()) {
                     pageable->next();
@@ -402,7 +410,7 @@ public:
 
     void selectCandidate(int idx) {
         CHECK_SENDER_OR_RETURN;
-        if (auto candidateList = inputPanel().candidateList()) {
+        if (auto candidateList = inputPanel().candidateListForDisplay()) {
             const auto *candidate =
                 nthCandidateIgnorePlaceholder(*candidateList, idx);
             if (candidate) {

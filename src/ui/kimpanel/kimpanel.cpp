@@ -320,13 +320,17 @@ void Kimpanel::updateInputPanel(InputContext *inputContext) {
     Text auxUp;
     Text auxDown;
     std::shared_ptr<CandidateList> candidateList;
-    if (!inputPanel.empty()) {
+    const bool isOverlay = inputPanel.empty();
+    if (!isOverlay) {
         preedit = instance->outputFilter(inputContext, inputPanel.preedit());
         auxUp = instance->outputFilter(inputContext, inputPanel.auxUp());
         auxDown = instance->outputFilter(inputContext, inputPanel.auxDown());
         candidateList = inputPanel.candidateList();
-    } else if (!inputPanel.overlayMessage().empty()) {
-        auxUp = inputPanel.overlayMessage();
+    } else {
+        if (!inputPanel.overlayMessage().empty()) {
+            auxUp = inputPanel.overlayMessage();
+        }
+        candidateList = inputPanel.overlayCandidateList();
     }
     auto preeditString = preedit.toString();
     auto auxUpString = auxUp.toString();
@@ -386,12 +390,16 @@ void Kimpanel::updateInputPanel(InputContext *inputContext) {
                                      ? candidate.customLabel()
                                      : candidateList->label(i);
 
-                labelText = instance->outputFilter(inputContext, labelText);
+                if (!isOverlay) {
+                    labelText = instance->outputFilter(inputContext, labelText);
+                }
                 labels.push_back(labelText.toString());
-                auto candidateText = instance->outputFilter(
-                    inputContext,
-                    candidate.textWithComment(
-                        candidate.spaceBetweenComment() ? " " : ""));
+                auto candidateText = candidate.textWithComment(
+                    candidate.spaceBetweenComment() ? " " : "");
+                if (!isOverlay) {
+                    candidateText =
+                        instance->outputFilter(inputContext, candidateText);
+                }
                 texts.push_back(candidateText.toString());
                 attrs.emplace_back("");
             }
@@ -551,7 +559,7 @@ void Kimpanel::msgV1Handler(dbus::Message &msg) {
     } else if (msg.member() == "LookupTablePageUp") {
         if (auto *inputContext = lastInputContext_.get()) {
             if (auto candidateList =
-                    inputContext->inputPanel().candidateList()) {
+                    inputContext->inputPanel().candidateListForDisplay()) {
                 if (auto *pageable = candidateList->toPageable()) {
                     if (pageable->hasPrev()) {
                         pageable->prev();
@@ -564,7 +572,7 @@ void Kimpanel::msgV1Handler(dbus::Message &msg) {
     } else if (msg.member() == "LookupTablePageDown") {
         if (auto *inputContext = lastInputContext_.get()) {
             if (auto candidateList =
-                    inputContext->inputPanel().candidateList()) {
+                    inputContext->inputPanel().candidateListForDisplay()) {
                 if (auto *pageable = candidateList->toPageable()) {
                     if (pageable->hasNext()) {
                         pageable->next();
@@ -582,7 +590,7 @@ void Kimpanel::msgV1Handler(dbus::Message &msg) {
         }
         if (auto *inputContext = lastInputContext_.get()) {
             if (auto candidateList =
-                    inputContext->inputPanel().candidateList()) {
+                    inputContext->inputPanel().candidateListForDisplay()) {
                 const auto *candidate =
                     nthCandidateIgnorePlaceholder(*candidateList, idx);
                 if (candidate) {

@@ -106,6 +106,54 @@ public:
     void setOverlayMessage(Text text);
 
     /**
+     * An overlay candidate list to display when input panel is empty.
+     *
+     * When not empty and input panel has no regular content, UI should display
+     * it together with overlayMessage() as if it were the candidate list, and
+     * forward candidate interaction (such as selection and paging) to it.
+     *
+     * This candidate list should still be considered temporary and
+     * InputPanel::reset will clear it when the input panel current owner wants
+     * to reset.
+     *
+     * @see overlayMessage
+     * @see setOverlayCandidateList
+     *
+     * @since 5.1.26
+     */
+    std::shared_ptr<CandidateList> overlayCandidateList() const;
+
+    /**
+     * Set an overlay candidate list on the input panel.
+     *
+     * It will not be shown if input panel has content, otherwise it will be
+     * shown as if it is the candidate list.
+     *
+     * @param candidate the candidate list to display.
+     *
+     * @since 5.1.26
+     */
+    void setOverlayCandidateList(std::unique_ptr<CandidateList> candidate);
+
+    /**
+     * Return the candidate list that should be displayed by the UI.
+     *
+     * Returns overlayCandidateList() when the regular input panel is empty,
+     * otherwise returns candidateList(). This is intended for UI
+     * implementations (rendering and forwarding candidate interaction), not
+     * for input method engines inspecting their own candidate list.
+     *
+     * @return candidate list to display, or nullptr.
+     *
+     * @see candidateList
+     * @see overlayCandidateList
+     * @see empty
+     *
+     * @since 5.1.26
+     */
+    std::shared_ptr<CandidateList> candidateListForDisplay() const;
+
+    /**
      * Return the current input panel display callback.
      *
      * @see setCustomInputPanelCallback

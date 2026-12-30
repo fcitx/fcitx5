@@ -21,6 +21,7 @@ public:
     Text preedit_;
     Text clientPreedit_;
     Text overlayMessage_;
+    std::shared_ptr<CandidateList> overlayCandidate_;
     std::shared_ptr<CandidateList> candidate_;
     InputContext *ic_;
     CustomInputPanelCallback customCallback_ = nullptr;
@@ -95,6 +96,21 @@ void InputPanel::setOverlayMessage(Text text) {
     d->overlayMessage_ = std::move(text);
 }
 
+std::shared_ptr<CandidateList> InputPanel::overlayCandidateList() const {
+    FCITX_D();
+    return d->overlayCandidate_;
+}
+
+void InputPanel::setOverlayCandidateList(
+    std::unique_ptr<CandidateList> candidate) {
+    FCITX_D();
+    d->overlayCandidate_ = std::move(candidate);
+}
+
+std::shared_ptr<CandidateList> InputPanel::candidateListForDisplay() const {
+    return empty() ? overlayCandidateList() : candidateList();
+}
+
 const CustomInputPanelCallback &InputPanel::customInputPanelCallback() const {
     FCITX_D();
     return d->customCallback_;
@@ -127,6 +143,7 @@ void InputPanel::reset() {
     d->auxUp_.clear();
     d->auxDown_.clear();
     d->overlayMessage_.clear();
+    d->overlayCandidate_.reset();
     d->customCallback_ = nullptr;
     d->customVirtualKeyboardCallback_ = nullptr;
 }
