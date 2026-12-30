@@ -128,6 +128,8 @@ void XCBWindow::createWindow(xcb_visualid_t vid, bool overrideRedirect) {
 void XCBWindow::destroyWindow() {
     auto *conn = ui_->connection();
     eventFilter_.reset();
+    contentSurface_.reset();
+    surface_.reset();
     if (wid_) {
         xcb_destroy_window(conn, wid_);
         wid_ = 0;
