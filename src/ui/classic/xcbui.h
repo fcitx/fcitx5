@@ -96,7 +96,7 @@ private:
     xcb_window_t root_ = XCB_WINDOW_NONE;
     xcb_ewmh_connection_t *ewmh_;
     int defaultScreen_;
-    xcb_colormap_t colorMap_;
+    xcb_colormap_t colorMap_ = XCB_COLORMAP_NONE;
     bool needFreeColorMap_ = false;
     std::unique_ptr<XCBInputWindow> inputWindow_;
     std::unique_ptr<XCBTrayWindow> trayWindow_;

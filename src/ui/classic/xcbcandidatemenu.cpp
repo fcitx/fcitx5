@@ -45,6 +45,10 @@ bool XCBCandidateMenu::show(InputContext *inputContext, size_t candidateIndex,
     if (!wid_) {
         createWindow(ui_->visualId());
     }
+    if (!wid_) {
+        menu_.clear();
+        return false;
+    }
     resize(menu_.width(), menu_.height());
     updateBlur();
     repaint();

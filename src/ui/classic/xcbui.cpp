@@ -471,25 +471,31 @@ void XCBUI::refreshCompositeManager() {
     auto cookie = xcb_get_selection_owner(conn_, compMgrAtom_);
     auto reply =
         makeUniqueCPtr(xcb_get_selection_owner_reply(conn_, cookie, nullptr));
-    if (reply) {
-        compMgrWindow_ = reply->owner;
+    if (!reply) {
+        return;
     }
+    compMgrWindow_ = reply->owner;
 
     xcb_screen_t *screen = xcb_aux_get_screen(conn_, defaultScreen_);
     if (needFreeColorMap_) {
         xcb_free_colormap(conn_, colorMap_);
+        needFreeColorMap_ = false;
     }
 
     if (compMgrWindow_) {
+        auto newColorMap = xcb_generate_id(conn_);
+        if (newColorMap == static_cast<xcb_colormap_t>(-1)) {
+            colorMap_ = screen->default_colormap;
+            return;
+        }
         addEventMaskToWindow(conn_, compMgrWindow_,
                              XCB_EVENT_MASK_STRUCTURE_NOTIFY);
-        colorMap_ = xcb_generate_id(conn_);
+        colorMap_ = newColorMap;
         xcb_create_colormap(conn_, XCB_COLORMAP_ALLOC_NONE, colorMap_,
                             screen->root, visualId());
         needFreeColorMap_ = true;
     } else {
         colorMap_ = screen->default_colormap;
-        needFreeColorMap_ = false;
     }
     CLASSICUI_DEBUG() << "Refresh color map: " << colorMap_
                       << " vid: " << visualId()
