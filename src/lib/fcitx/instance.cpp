@@ -191,6 +191,14 @@ private:
     std::string uniqueName_;
 };
 
+std::string formatInputMethodEntryName(const GlobalConfig &globalConfig,
+                                       const InputMethodEntry &entry) {
+    return globalConfig.compactInputMethodInformation() &&
+                   !entry.label().empty()
+               ? entry.label()
+               : entry.name();
+}
+
 std::string formatInputMethodInformation(const GlobalConfig &globalConfig,
                                          InputContext *ic,
                                          const InputMethodEntry *entry,
@@ -202,8 +210,7 @@ std::string formatInputMethodInformation(const GlobalConfig &globalConfig,
         return _("{0} (Not available)", entry->name());
     }
     const bool compact = globalConfig.compactInputMethodInformation();
-    auto name =
-        compact && !entry->label().empty() ? entry->label() : entry->name();
+    auto name = formatInputMethodEntryName(globalConfig, *entry);
     auto subModeLabel = engine->subModeLabel(*entry, *ic);
     if (compact && !subModeLabel.empty()) {
         return subModeLabel;
@@ -530,12 +537,16 @@ void InstancePrivate::showInputMethodListInformation(
         if (!entry) {
             continue;
         }
-        if (entry->uniqueName() == currentIM) {
+        const bool isCurrent = entry->uniqueName() == currentIM;
+        if (isCurrent) {
             currentIndex = candidateList->totalSize();
         }
-        auto *engine = q->inputMethodEngine(entry->uniqueName());
+        auto *engine = static_cast<InputMethodEngine *>(
+            addonManager_.lookupAddon(entry->addon()));
         auto display =
-            formatInputMethodInformation(globalConfig_, ic, entry, engine);
+            (isCurrent || engine)
+                ? formatInputMethodInformation(globalConfig_, ic, entry, engine)
+                : formatInputMethodEntryName(globalConfig_, *entry);
         candidateList->append<OverlaySwitchIMCandidateWord>(
             this, Text(std::move(display)), entry->uniqueName());
     }
