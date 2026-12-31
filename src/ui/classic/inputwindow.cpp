@@ -372,17 +372,15 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
     Text auxUp;
     Text auxDown;
     std::shared_ptr<CandidateList> candidateList;
-    const bool isOverlay = inputPanel.empty();
-    if (!isOverlay) {
+    std::shared_ptr<const InputPanelOverlay> overlay;
+    if (!inputPanel.empty()) {
         preedit = instance->outputFilter(inputContext, inputPanel.preedit());
         auxUp = instance->outputFilter(inputContext, inputPanel.auxUp());
         auxDown = instance->outputFilter(inputContext, inputPanel.auxDown());
         candidateList = inputPanel.candidateList();
-    } else {
-        if (!inputPanel.overlayMessage().empty()) {
-            auxUp = inputPanel.overlayMessage();
-        }
-        candidateList = inputPanel.overlayCandidateList();
+    } else if ((overlay = inputPanel.overlay())) {
+        auxUp = overlay->message();
+        candidateList = overlay->candidateList();
     }
     pango_layout_set_single_paragraph_mode(upperLayout_.get(), true);
     setTextToLayout(inputContext, upperLayout_.get(), nullptr, nullptr,
@@ -425,21 +423,21 @@ std::pair<int, int> InputWindow::update(InputContext *inputContext) {
                                  ? candidate.customLabel()
                                  : candidateList->label(i);
 
-            if (!isOverlay) {
+            if (!overlay) {
                 labelText = instance->outputFilter(inputContext, labelText);
             }
             setTextToMultilineLayout(inputContext,
                                      candidateLayouts_[localIndex].label,
                                      labelText, TextType::Label);
             auto candidateText =
-                isOverlay
+                overlay
                     ? candidate.text()
                     : instance->outputFilter(inputContext, candidate.text());
             setTextToMultilineLayout(inputContext,
                                      candidateLayouts_[localIndex].text,
                                      candidateText, TextType::Regular);
             auto realCommentText =
-                isOverlay
+                overlay
                     ? candidate.comment()
                     : instance->outputFilter(inputContext, candidate.comment());
             Text commentText;

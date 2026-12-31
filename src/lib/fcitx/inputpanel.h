@@ -21,10 +21,39 @@
 
 namespace fcitx {
 
+class InputPanelOverlayPrivate;
 class InputPanelPrivate;
 class InputContext;
 
 using CustomInputPanelCallback = std::function<void(InputContext *)>;
+
+/**
+ * Overlay content to display on the input panel when regular input panel
+ * content is empty.
+ *
+ * @see InputPanel::setOverlay
+ * @see InputPanel::overlay
+ * @see Instance::showInputPanelOverlay
+ * @since 5.1.26
+ */
+class FCITXCORE_EXPORT InputPanelOverlay {
+public:
+    InputPanelOverlay();
+    FCITX_DECLARE_VIRTUAL_DTOR_COPY_AND_MOVE(InputPanelOverlay);
+
+    const Text &message() const;
+    InputPanelOverlay &setMessage(Text message);
+
+    std::shared_ptr<CandidateList> candidateList() const;
+    InputPanelOverlay &
+    setCandidateList(std::unique_ptr<CandidateList> candidate);
+
+    bool empty() const;
+
+private:
+    std::unique_ptr<InputPanelOverlayPrivate> d_ptr;
+    FCITX_DECLARE_PRIVATE(InputPanelOverlay);
+};
 
 /**
  * Input Panel is usually a floating window that is display at the cursor of
@@ -106,47 +135,51 @@ public:
     void setOverlayMessage(Text text);
 
     /**
-     * An overlay candidate list to display when input panel is empty.
+     * Return the overlay content set on the input panel, if any.
      *
-     * When not empty and input panel has no regular content, UI should display
-     * it together with overlayMessage() as if it were the candidate list, and
-     * forward candidate interaction (such as selection and paging) to it.
+     * When non-null and input panel has no regular content, UI should display
+     * its message() (as aux up) and candidateList(), and forward candidate
+     * interaction (such as selection and paging) to its candidateList().
      *
-     * This candidate list should still be considered temporary and
-     * InputPanel::reset will clear it when the input panel current owner wants
-     * to reset.
+     * The overlay should still be considered temporary and InputPanel::reset
+     * will clear it when the input panel current owner wants to reset.
      *
-     * @see overlayMessage
-     * @see setOverlayCandidateList
+     * @return overlay content, or nullptr if no overlay is set.
+     *
+     * @see setOverlay
+     * @see Instance::showInputPanelOverlay
      *
      * @since 5.1.26
      */
-    std::shared_ptr<CandidateList> overlayCandidateList() const;
+    std::shared_ptr<const InputPanelOverlay> overlay() const;
 
     /**
-     * Set an overlay candidate list on the input panel.
+     * Set overlay content on the input panel.
      *
-     * It will not be shown if input panel has content, otherwise it will be
-     * shown as if it is the candidate list.
+     * Replacing with an empty InputPanelOverlay clears the current overlay.
+     * The overlay will not be shown if input panel has regular content.
      *
-     * @param candidate the candidate list to display.
+     * @param overlay the overlay content to display.
+     *
+     * @see overlay
      *
      * @since 5.1.26
      */
-    void setOverlayCandidateList(std::unique_ptr<CandidateList> candidate);
+    void setOverlay(InputPanelOverlay overlay);
 
     /**
      * Return the candidate list that should be displayed by the UI.
      *
-     * Returns overlayCandidateList() when the regular input panel is empty,
-     * otherwise returns candidateList(). This is intended for UI
-     * implementations (rendering and forwarding candidate interaction), not
-     * for input method engines inspecting their own candidate list.
+     * Returns overlay()->candidateList() when the regular input panel is empty
+     * and an overlay is set, otherwise returns candidateList(). This is
+     * intended for UI implementations (rendering and forwarding candidate
+     * interaction), not for input method engines inspecting their own candidate
+     * list.
      *
      * @return candidate list to display, or nullptr.
      *
      * @see candidateList
-     * @see overlayCandidateList
+     * @see overlay
      * @see empty
      *
      * @since 5.1.26

@@ -230,17 +230,15 @@ public:
         Text auxUp;
         Text auxDown;
         std::shared_ptr<CandidateList> candidateList;
-        const bool isOverlay = inputPanel().empty();
-        if (!isOverlay) {
+        std::shared_ptr<const InputPanelOverlay> overlay;
+        if (!inputPanel().empty()) {
             preedit = instance->outputFilter(this, inputPanel().preedit());
             auxUp = instance->outputFilter(this, inputPanel().auxUp());
             auxDown = instance->outputFilter(this, inputPanel().auxDown());
             candidateList = inputPanel().candidateList();
-        } else {
-            if (!inputPanel().overlayMessage().empty()) {
-                auxUp = inputPanel().overlayMessage();
-            }
-            candidateList = inputPanel().overlayCandidateList();
+        } else if ((overlay = inputPanel().overlay())) {
+            auxUp = overlay->message();
+            candidateList = overlay->candidateList();
         }
         int cursorIndex = 0;
 
@@ -264,12 +262,12 @@ public:
                 Text labelText = candidate.hasCustomLabel()
                                      ? candidate.customLabel()
                                      : candidateList->label(i);
-                if (!isOverlay) {
+                if (!overlay) {
                     labelText = instance->outputFilter(this, labelText);
                 }
                 Text candidateText = candidate.textWithComment(
                     candidate.spaceBetweenComment() ? " " : "");
-                if (!isOverlay) {
+                if (!overlay) {
                     candidateText = instance->outputFilter(this, candidateText);
                 }
                 candidates.emplace_back(std::make_tuple(

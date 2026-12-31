@@ -16,12 +16,11 @@
 #include <fcitx-utils/handlertable.h>
 #include <fcitx-utils/misc.h>
 #include <fcitx-utils/trackableobject.h>
-#include <fcitx/candidatelist.h>
 #include <fcitx/inputcontextproperty.h>
 #include <fcitx/inputmethodmanager.h>
+#include <fcitx/inputpanel.h>
 #include <fcitx/instance.h>
 #include <fcitx/tempmodemanager.h>
-#include <fcitx/text.h>
 #include <fcitx/userinterfacemanager.h>
 #include "fcitx-utils/connectableobject.h"
 #include "config.h"
@@ -41,8 +40,7 @@ struct InputState : public InputContextProperty {
     bool needCopy() const override { return true; }
     void copyTo(InputContextProperty *other) override;
     void reset();
-    void showInputMethodInformation(
-        Text message, std::unique_ptr<CandidateList> candidateList = nullptr);
+    void showInputPanelOverlay(InputPanelOverlay overlay);
     void hideInputMethodInfo();
 
 #ifdef ENABLE_KEYBOARD
@@ -86,8 +84,7 @@ private:
 #endif
 
     std::unique_ptr<EventSourceTime> imInfoTimer_;
-    std::string lastInfo_;
-    std::weak_ptr<CandidateList> lastCandidateList_;
+    std::weak_ptr<const InputPanelOverlay> lastOverlay_;
 
     bool active_;
 };
