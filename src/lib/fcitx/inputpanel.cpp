@@ -14,14 +14,56 @@
 
 namespace fcitx {
 
+class InputPanelOverlayPrivate {
+public:
+    InputPanelOverlayPrivate() = default;
+    FCITX_INLINE_DEFINE_DEFAULT_DTOR_AND_COPY(InputPanelOverlayPrivate)
+
+    Text message_;
+    std::shared_ptr<CandidateList> candidate_;
+};
+
+InputPanelOverlay::InputPanelOverlay()
+    : d_ptr(std::make_unique<InputPanelOverlayPrivate>()) {}
+
+FCITX_DEFINE_DPTR_COPY_AND_DEFAULT_DTOR_AND_MOVE(InputPanelOverlay)
+
+const Text &InputPanelOverlay::message() const {
+    FCITX_D();
+    return d->message_;
+}
+
+InputPanelOverlay &InputPanelOverlay::setMessage(Text message) {
+    FCITX_D();
+    d->message_ = std::move(message);
+    return *this;
+}
+
+std::shared_ptr<CandidateList> InputPanelOverlay::candidateList() const {
+    FCITX_D();
+    return d->candidate_;
+}
+
+InputPanelOverlay &
+InputPanelOverlay::setCandidateList(std::unique_ptr<CandidateList> candidate) {
+    FCITX_D();
+    d->candidate_ = std::move(candidate);
+    return *this;
+}
+
+bool InputPanelOverlay::empty() const {
+    FCITX_D();
+    return d->message_.empty() &&
+           (!d->candidate_ || d->candidate_->size() == 0);
+}
+
 class InputPanelPrivate {
 public:
     Text auxDown_;
     Text auxUp_;
     Text preedit_;
     Text clientPreedit_;
-    Text overlayMessage_;
-    std::shared_ptr<CandidateList> overlayCandidate_;
+    std::shared_ptr<const InputPanelOverlay> overlay_;
     std::shared_ptr<CandidateList> candidate_;
     InputContext *ic_;
     CustomInputPanelCallback customCallback_ = nullptr;
@@ -88,27 +130,40 @@ const Text &InputPanel::preedit() const {
 
 const Text &InputPanel::overlayMessage() const {
     FCITX_D();
-    return d->overlayMessage_;
+    static const Text emptyText;
+    return d->overlay_ ? d->overlay_->message() : emptyText;
 }
 
 void InputPanel::setOverlayMessage(Text text) {
-    FCITX_D();
-    d->overlayMessage_ = std::move(text);
+    if (text.empty()) {
+        setOverlay(InputPanelOverlay());
+    } else {
+        InputPanelOverlay overlay;
+        overlay.setMessage(std::move(text));
+        setOverlay(std::move(overlay));
+    }
 }
 
-std::shared_ptr<CandidateList> InputPanel::overlayCandidateList() const {
+std::shared_ptr<const InputPanelOverlay> InputPanel::overlay() const {
     FCITX_D();
-    return d->overlayCandidate_;
+    return d->overlay_;
 }
 
-void InputPanel::setOverlayCandidateList(
-    std::unique_ptr<CandidateList> candidate) {
+void InputPanel::setOverlay(InputPanelOverlay overlay) {
     FCITX_D();
-    d->overlayCandidate_ = std::move(candidate);
+    if (overlay.empty()) {
+        d->overlay_.reset();
+    } else {
+        d->overlay_ = std::make_shared<InputPanelOverlay>(std::move(overlay));
+    }
 }
 
 std::shared_ptr<CandidateList> InputPanel::candidateListForDisplay() const {
-    return empty() ? overlayCandidateList() : candidateList();
+    FCITX_D();
+    if (!empty()) {
+        return d->candidate_;
+    }
+    return d->overlay_ ? d->overlay_->candidateList() : nullptr;
 }
 
 const CustomInputPanelCallback &InputPanel::customInputPanelCallback() const {
@@ -142,8 +197,7 @@ void InputPanel::reset() {
     d->candidate_.reset();
     d->auxUp_.clear();
     d->auxDown_.clear();
-    d->overlayMessage_.clear();
-    d->overlayCandidate_.reset();
+    d->overlay_.reset();
     d->customCallback_ = nullptr;
     d->customVirtualKeyboardCallback_ = nullptr;
 }

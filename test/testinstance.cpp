@@ -410,8 +410,12 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+Control_L"), true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
+        auto overlayCandidates = [&]() -> std::shared_ptr<CandidateList> {
+            auto overlay = ic->inputPanel().overlay();
+            return overlay ? overlay->candidateList() : nullptr;
+        };
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
-        auto list = ic->inputPanel().overlayCandidateList();
+        auto list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Horizontal);
         FCITX_ASSERT(list->size() == 2);
@@ -426,20 +430,20 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Shift+Shift_L"), true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->cursorIndex() == 0);
 
         // Typing a non-modifier key actively hides our overlay.
         testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
-        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(!ic->inputPanel().overlay());
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
 
         // Clicking a candidate in overlay switches IM.
         FCITX_ASSERT(testfrontend->call<ITestFrontend::sendKeyEvent>(
             uuid, Key("Control+Shift+space"), false));
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->cursorIndex() == 1);
         list->candidate(0).select(ic);
@@ -459,12 +463,12 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             uuid, Key("Control+Control_L"), true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
         FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() == "L2");
-        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(!overlayCandidates());
 
         instance.enumerate(true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
         FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() == "L1");
-        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(!overlayCandidates());
 
         // 3. Non-compact mode (full names) -> Vertical list with full names.
         loadConfig(/*compact=*/false, /*skipFirst=*/false, /*showInfo=*/true,
@@ -482,7 +486,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         instance.enumerate(true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Vertical);
         FCITX_ASSERT(list->size() == 3);
@@ -498,7 +502,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
                    /*showList=*/true);
         instance.enumerate(true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label2");
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Horizontal);
         FCITX_ASSERT(list->size() == 3);
@@ -515,7 +519,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         instance.enumerate(true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->layoutHint() == CandidateLayoutHint::Horizontal);
         FCITX_ASSERT(list->size() == 2);
@@ -525,7 +529,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
 
         instance.toggle();
         FCITX_ASSERT(instance.inputMethod(ic) == "keyboard-us");
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->size() == 3);
         FCITX_ASSERT(list->cursorIndex() == 0);
@@ -536,42 +540,45 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
                    /*showList=*/true, /*showFirst=*/false);
         instance.toggle();
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
-        FCITX_ASSERT(ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(overlayCandidates());
         ic->inputPanel().reset();
         instance.toggle();
         FCITX_ASSERT(instance.inputMethod(ic) == "keyboard-us");
-        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(!ic->inputPanel().overlay());
 
         // 7. Third-party overlay must not be clobbered when user types a key.
         auto customList = std::make_unique<DisplayOnlyCandidateList>();
         customList->setContent(std::vector<std::string>{"Custom"});
-        ic->inputPanel().setOverlayMessage(Text("CustomTitle"));
-        ic->inputPanel().setOverlayCandidateList(std::move(customList));
+        InputPanelOverlay thirdPartyOverlay;
+        thirdPartyOverlay.setMessage(Text("CustomTitle"))
+            .setCandidateList(std::move(customList));
+        ic->inputPanel().setOverlay(std::move(thirdPartyOverlay));
         testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
         FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
                      "CustomTitle");
-        FCITX_ASSERT(ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(overlayCandidates());
         ic->inputPanel().reset();
 
         // 8. ShowInputMethodInformation = false suppresses switching overlay,
-        // while showCustomInputMethodInformation still displays message +
-        // candidate list.
+        // while showInputPanelOverlay still displays message + candidate list.
         loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/false,
                    /*showList=*/true);
         instance.enumerate(true);
         FCITX_ASSERT(instance.inputMethod(ic) == "testim-label1");
-        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(!ic->inputPanel().overlay());
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
 
         auto customCandidates = std::make_unique<DisplayOnlyCandidateList>();
         customCandidates->setContent(
             std::vector<std::string>{"Item 1", "Item 2"});
         customCandidates->setCursorIndex(1);
-        instance.showCustomInputMethodInformation(ic, Text("Custom Header"),
-                                                  std::move(customCandidates));
+        InputPanelOverlay customOverlay;
+        customOverlay.setMessage(Text("Custom Header"))
+            .setCandidateList(std::move(customCandidates));
+        instance.showInputPanelOverlay(ic, std::move(customOverlay));
         FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
                      "Custom Header");
-        list = ic->inputPanel().overlayCandidateList();
+        list = overlayCandidates();
         FCITX_ASSERT(list);
         FCITX_ASSERT(list->size() == 2);
         FCITX_ASSERT(list->cursorIndex() == 1);
@@ -580,12 +587,12 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
 
         testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
-        FCITX_ASSERT(!ic->inputPanel().overlayCandidateList());
+        FCITX_ASSERT(!ic->inputPanel().overlay());
 
         // 9. A synchronous InputContextUpdateUI watcher replacing the overlay
-        // candidate list must not be treated as timer-owned on cleanup.
+        // must not be treated as timer-owned on cleanup.
         {
-            std::shared_ptr<CandidateList> replacementPtr;
+            std::shared_ptr<const InputPanelOverlay> replacementPtr;
             auto watcher = instance.watchEvent(
                 EventType::InputContextUpdateUI, EventWatcherPhase::Default,
                 [ic, &replacementPtr](Event &event) {
@@ -599,24 +606,25 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
                             std::make_unique<DisplayOnlyCandidateList>();
                         replacement->setContent(
                             std::vector<std::string>{"Replaced"});
-                        ic->inputPanel().setOverlayCandidateList(
+                        InputPanelOverlay replacementOverlay;
+                        replacementOverlay.setCandidateList(
                             std::move(replacement));
-                        replacementPtr =
-                            ic->inputPanel().overlayCandidateList();
+                        ic->inputPanel().setOverlay(
+                            std::move(replacementOverlay));
+                        replacementPtr = ic->inputPanel().overlay();
                     }
                 });
             auto initialCandidates =
                 std::make_unique<DisplayOnlyCandidateList>();
             initialCandidates->setContent(std::vector<std::string>{"Initial"});
-            instance.showCustomInputMethodInformation(
-                ic, Text(), std::move(initialCandidates));
+            InputPanelOverlay initialOverlay;
+            initialOverlay.setCandidateList(std::move(initialCandidates));
+            instance.showInputPanelOverlay(ic, std::move(initialOverlay));
             FCITX_ASSERT(replacementPtr);
-            FCITX_ASSERT(ic->inputPanel().overlayCandidateList() ==
-                         replacementPtr);
+            FCITX_ASSERT(ic->inputPanel().overlay() == replacementPtr);
             testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"),
                                                             false);
-            FCITX_ASSERT(ic->inputPanel().overlayCandidateList() ==
-                         replacementPtr);
+            FCITX_ASSERT(ic->inputPanel().overlay() == replacementPtr);
             ic->inputPanel().reset();
         }
 
@@ -644,7 +652,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             FCITX_ASSERT(!lazyLoaded);
             FCITX_ASSERT(!instance.addonManager().lookupAddon("lazyim"));
             FCITX_ASSERT(!instance.addonManager().lookupAddon("brokenim"));
-            list = ic->inputPanel().overlayCandidateList();
+            list = overlayCandidates();
             FCITX_ASSERT(list);
             FCITX_ASSERT(list->size() == 4);
             FCITX_ASSERT(list->cursorIndex() == 1);
@@ -658,7 +666,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             instance.setCurrentInputMethod(ic, "testim-label1", false);
             FCITX_ASSERT(!lazyLoaded);
             FCITX_ASSERT(!instance.addonManager().lookupAddon("lazyim"));
-            list = ic->inputPanel().overlayCandidateList();
+            list = overlayCandidates();
             FCITX_ASSERT(list);
             FCITX_ASSERT(list->size() == 4);
             FCITX_ASSERT(list->cursorIndex() == 0);
@@ -670,7 +678,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             instance.setCurrentInputMethod(ic, "lazyim", false);
             FCITX_ASSERT(lazyLoaded);
             FCITX_ASSERT(instance.addonManager().lookupAddon("lazyim"));
-            list = ic->inputPanel().overlayCandidateList();
+            list = overlayCandidates();
             FCITX_ASSERT(list);
             FCITX_ASSERT(list->cursorIndex() == 2);
             FCITX_ASSERT(list->candidate(2).text().toString() ==
@@ -680,7 +688,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
                        /*showList=*/true);
             instance.setCurrentInputMethod(ic, "testim-label2", false);
-            list = ic->inputPanel().overlayCandidateList();
+            list = overlayCandidates();
             FCITX_ASSERT(list);
             FCITX_ASSERT(list->cursorIndex() == 1);
             FCITX_ASSERT(list->candidate(2).text().toString() == "LZSub");
@@ -689,7 +697,7 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             // Switching to an unavailable current engine keeps the warning.
             instance.setCurrentInputMethod(ic, "brokenim", false);
             FCITX_ASSERT(!instance.addonManager().lookupAddon("brokenim"));
-            list = ic->inputPanel().overlayCandidateList();
+            list = overlayCandidates();
             FCITX_ASSERT(list);
             FCITX_ASSERT(list->cursorIndex() == 3);
             FCITX_ASSERT(list->candidate(2).text().toString() == "LZSub");

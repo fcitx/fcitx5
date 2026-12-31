@@ -58,17 +58,15 @@ void TestUI::printInputPanel(InputContext *inputContext) {
     Text auxUp;
     Text auxDown;
     std::shared_ptr<CandidateList> candidateList;
-    const bool isOverlay = inputPanel.empty();
-    if (!isOverlay) {
+    std::shared_ptr<const InputPanelOverlay> overlay;
+    if (!inputPanel.empty()) {
         preedit = instance_->outputFilter(inputContext, inputPanel.preedit());
         auxUp = instance_->outputFilter(inputContext, inputPanel.auxUp());
         auxDown = instance_->outputFilter(inputContext, inputPanel.auxDown());
         candidateList = inputPanel.candidateList();
-    } else {
-        if (!inputPanel.overlayMessage().empty()) {
-            auxUp = inputPanel.overlayMessage();
-        }
-        candidateList = inputPanel.overlayCandidateList();
+    } else if ((overlay = inputPanel.overlay())) {
+        auxUp = overlay->message();
+        candidateList = overlay->candidateList();
     }
     auto preeditString = preedit.toString();
     auto cursor = preedit.cursor();
@@ -84,14 +82,13 @@ void TestUI::printInputPanel(InputContext *inputContext) {
     std::cerr << "Candidates: " << std::endl;
     if (candidateList) {
         for (int i = 0; i < candidateList->size(); i++) {
-            auto label = isOverlay ? candidateList->label(i)
-                                   : instance_->outputFilter(
-                                         inputContext, candidateList->label(i));
+            auto label = overlay ? candidateList->label(i)
+                                 : instance_->outputFilter(
+                                       inputContext, candidateList->label(i));
             auto candidate =
-                isOverlay
-                    ? candidateList->candidate(i).text()
-                    : instance_->outputFilter(
-                          inputContext, candidateList->candidate(i).text());
+                overlay ? candidateList->candidate(i).text()
+                        : instance_->outputFilter(
+                              inputContext, candidateList->candidate(i).text());
             FCITX_ASSERT(utf8::validate(candidate.toString()));
             std::cerr << label.toString() << " " << candidate.toString()
                       << std::endl;

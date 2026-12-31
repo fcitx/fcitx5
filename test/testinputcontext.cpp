@@ -344,33 +344,43 @@ void test_overlay_panel() {
 
     FCITX_ASSERT(panel.empty());
     FCITX_ASSERT(panel.overlayMessage().empty());
-    FCITX_ASSERT(!panel.overlayCandidateList());
+    FCITX_ASSERT(!panel.overlay());
     FCITX_ASSERT(!panel.candidateListForDisplay());
 
-    panel.setOverlayMessage(Text("Switch group"));
     auto candidates = std::make_unique<DisplayOnlyCandidateList>();
     candidates->setContent(std::vector<std::string>{"Group 1", "Group 2"});
     candidates->setCursorIndex(1);
     candidates->setLayoutHint(CandidateLayoutHint::Vertical);
-    panel.setOverlayCandidateList(std::move(candidates));
+    InputPanelOverlay overlay;
+    overlay.setMessage(Text("Switch group"))
+        .setCandidateList(std::move(candidates));
+    FCITX_ASSERT(!overlay.empty());
+    panel.setOverlay(std::move(overlay));
 
     FCITX_ASSERT(panel.empty());
     FCITX_ASSERT(panel.overlayMessage().toString() == "Switch group");
-    FCITX_ASSERT(panel.overlayCandidateList());
+    auto currentOverlay = panel.overlay();
+    FCITX_ASSERT(currentOverlay);
+    FCITX_ASSERT(currentOverlay->message().toString() == "Switch group");
+    FCITX_ASSERT(currentOverlay->candidateList());
     FCITX_ASSERT(panel.candidateListForDisplay() ==
-                 panel.overlayCandidateList());
-    FCITX_ASSERT(panel.overlayCandidateList()->size() == 2);
-    FCITX_ASSERT(panel.overlayCandidateList()->cursorIndex() == 1);
-    FCITX_ASSERT(panel.overlayCandidateList()->layoutHint() ==
+                 currentOverlay->candidateList());
+    FCITX_ASSERT(currentOverlay->candidateList()->size() == 2);
+    FCITX_ASSERT(currentOverlay->candidateList()->cursorIndex() == 1);
+    FCITX_ASSERT(currentOverlay->candidateList()->layoutHint() ==
                  CandidateLayoutHint::Vertical);
-    FCITX_ASSERT(panel.overlayCandidateList()->candidate(0).text().toString() ==
-                 "Group 1");
-    FCITX_ASSERT(panel.overlayCandidateList()->candidate(1).text().toString() ==
-                 "Group 2");
+    FCITX_ASSERT(
+        currentOverlay->candidateList()->candidate(0).text().toString() ==
+        "Group 1");
+    FCITX_ASSERT(
+        currentOverlay->candidateList()->candidate(1).text().toString() ==
+        "Group 2");
 
+    // Regular content hides the overlay from candidateListForDisplay(), while
+    // preserving overlay() until reset.
     panel.setAuxUp(Text("Regular aux"));
     FCITX_ASSERT(!panel.empty());
-    FCITX_ASSERT(panel.overlayCandidateList());
+    FCITX_ASSERT(panel.overlay());
     FCITX_ASSERT(!panel.candidateListForDisplay());
 
     auto regularCandidates = std::make_unique<DisplayOnlyCandidateList>();
@@ -381,8 +391,18 @@ void test_overlay_panel() {
     panel.reset();
     FCITX_ASSERT(panel.empty());
     FCITX_ASSERT(panel.overlayMessage().empty());
-    FCITX_ASSERT(!panel.overlayCandidateList());
+    FCITX_ASSERT(!panel.overlay());
     FCITX_ASSERT(!panel.candidateListForDisplay());
+
+    // Legacy setOverlayMessage replaces overlay atomically and clears when
+    // empty.
+    panel.setOverlayMessage(Text("Legacy message"));
+    FCITX_ASSERT(panel.overlayMessage().toString() == "Legacy message");
+    FCITX_ASSERT(panel.overlay());
+    FCITX_ASSERT(panel.overlay()->message().toString() == "Legacy message");
+    FCITX_ASSERT(!panel.overlay()->candidateList());
+    panel.setOverlayMessage(Text());
+    FCITX_ASSERT(!panel.overlay());
 }
 
 void scheduleEvent(EventDispatcher *dispatcher, Instance *instance) {

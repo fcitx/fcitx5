@@ -320,17 +320,15 @@ void Kimpanel::updateInputPanel(InputContext *inputContext) {
     Text auxUp;
     Text auxDown;
     std::shared_ptr<CandidateList> candidateList;
-    const bool isOverlay = inputPanel.empty();
-    if (!isOverlay) {
+    std::shared_ptr<const InputPanelOverlay> overlay;
+    if (!inputPanel.empty()) {
         preedit = instance->outputFilter(inputContext, inputPanel.preedit());
         auxUp = instance->outputFilter(inputContext, inputPanel.auxUp());
         auxDown = instance->outputFilter(inputContext, inputPanel.auxDown());
         candidateList = inputPanel.candidateList();
-    } else {
-        if (!inputPanel.overlayMessage().empty()) {
-            auxUp = inputPanel.overlayMessage();
-        }
-        candidateList = inputPanel.overlayCandidateList();
+    } else if ((overlay = inputPanel.overlay())) {
+        auxUp = overlay->message();
+        candidateList = overlay->candidateList();
     }
     auto preeditString = preedit.toString();
     auto auxUpString = auxUp.toString();
@@ -394,13 +392,13 @@ void Kimpanel::updateInputPanel(InputContext *inputContext) {
                                      ? candidate.customLabel()
                                      : candidateList->label(i);
 
-                if (!isOverlay) {
+                if (!overlay) {
                     labelText = instance->outputFilter(inputContext, labelText);
                 }
                 labels.push_back(labelText.toString());
                 auto candidateText = candidate.textWithComment(
                     candidate.spaceBetweenComment() ? " " : "");
-                if (!isOverlay) {
+                if (!overlay) {
                     candidateText =
                         instance->outputFilter(inputContext, candidateText);
                 }

@@ -503,8 +503,11 @@ void InstancePrivate::showInputMethodInformation(InputContext *ic) {
         imManager.groupCount() > 1) {
         display = _("Group {0}: {1}", imManager.currentGroup().name(), display);
     }
-    inputState->showInputMethodInformation(
-        display.empty() ? Text() : Text(std::move(display)));
+    InputPanelOverlay overlay;
+    if (!display.empty()) {
+        overlay.setMessage(Text(std::move(display)));
+    }
+    inputState->showInputPanelOverlay(std::move(overlay));
 }
 
 void InstancePrivate::showInputMethodListInformation(
@@ -559,7 +562,9 @@ void InstancePrivate::showInputMethodListInformation(
         candidateList->setGlobalCursorIndex(currentIndex);
     }
 
-    inputState->showInputMethodInformation(Text(), std::move(candidateList));
+    InputPanelOverlay overlay;
+    overlay.setCandidateList(std::move(candidateList));
+    inputState->showInputPanelOverlay(std::move(overlay));
 }
 
 bool InstancePrivate::canActivate(InputContext *ic) {
@@ -631,20 +636,21 @@ InputState::InputState(InstancePrivate *d, InputContext *ic)
 #endif
 }
 
-void InputState::showInputMethodInformation(
-    Text message, std::unique_ptr<CandidateList> candidateList) {
+void InputState::showInputPanelOverlay(InputPanelOverlay overlay) {
     auto &panel = ic_->inputPanel();
-    lastInfo_ = message.toString();
-    panel.setOverlayMessage(std::move(message));
-    panel.setOverlayCandidateList(std::move(candidateList));
-    lastCandidateList_ = panel.overlayCandidateList();
+    panel.setOverlay(std::move(overlay));
+    lastOverlay_ = panel.overlay();
     ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
-    imInfoTimer_ = d_ptr->eventLoop_.addTimeEvent(
-        CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1000000, 0,
-        [this](EventSourceTime *, uint64_t) {
-            hideInputMethodInfo();
-            return true;
-        });
+    if (!lastOverlay_.expired()) {
+        imInfoTimer_ = d_ptr->eventLoop_.addTimeEvent(
+            CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1000000, 0,
+            [this](EventSourceTime *, uint64_t) {
+                hideInputMethodInfo();
+                return true;
+            });
+    } else {
+        imInfoTimer_.reset();
+    }
 }
 
 #ifdef ENABLE_KEYBOARD
@@ -732,21 +738,11 @@ void InputState::hideInputMethodInfo() {
     }
     imInfoTimer_.reset();
     auto &panel = ic_->inputPanel();
-    bool updated = false;
-    if (!lastInfo_.empty() && panel.overlayMessage().toString() == lastInfo_) {
-        panel.setOverlayMessage(Text());
-        updated = true;
-    }
-    if (auto lastCandidate = lastCandidateList_.lock();
-        lastCandidate && panel.overlayCandidateList() == lastCandidate) {
-        panel.setOverlayCandidateList(nullptr);
-        updated = true;
-    }
-    lastInfo_.clear();
-    lastCandidateList_.reset();
-    if (updated) {
+    if (auto last = lastOverlay_.lock(); last && panel.overlay() == last) {
+        panel.setOverlay(InputPanelOverlay());
         ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     }
+    lastOverlay_.reset();
 }
 
 #ifdef ENABLE_KEYBOARD
@@ -2729,18 +2725,19 @@ void Instance::showInputMethodInformation(InputContext *ic) {
 
 void Instance::showCustomInputMethodInformation(InputContext *ic,
                                                 const std::string &message) {
-    showCustomInputMethodInformation(
-        ic, message.empty() ? Text() : Text(message), nullptr);
+    InputPanelOverlay overlay;
+    if (!message.empty()) {
+        overlay.setMessage(Text(message));
+    }
+    showInputPanelOverlay(ic, std::move(overlay));
 }
 
-void Instance::showCustomInputMethodInformation(
-    InputContext *ic, Text message,
-    std::unique_ptr<CandidateList> candidateList) {
-    FCITX_DEBUG() << "Input method switched";
+void Instance::showInputPanelOverlay(InputContext *ic,
+                                     InputPanelOverlay overlay) {
+    FCITX_DEBUG() << "Show input panel overlay";
     FCITX_D();
     auto *inputState = ic->propertyFor(&d->inputStateFactory_);
-    inputState->showInputMethodInformation(std::move(message),
-                                           std::move(candidateList));
+    inputState->showInputPanelOverlay(std::move(overlay));
 }
 
 bool Instance::checkUpdate() const {
