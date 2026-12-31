@@ -351,10 +351,10 @@ void test_overlay_panel() {
     candidates->setContent(std::vector<std::string>{"Group 1", "Group 2"});
     candidates->setCursorIndex(1);
     candidates->setLayoutHint(CandidateLayoutHint::Vertical);
-    InputPanelOverlay overlay;
-    overlay.setMessage(Text("Switch group"))
+    auto overlay = std::make_unique<InputPanelOverlay>();
+    overlay->setMessage(Text("Switch group"))
         .setCandidateList(std::move(candidates));
-    FCITX_ASSERT(!overlay.empty());
+    FCITX_ASSERT(!overlay->empty());
     panel.setOverlay(std::move(overlay));
 
     FCITX_ASSERT(panel.empty());
@@ -402,6 +402,17 @@ void test_overlay_panel() {
     FCITX_ASSERT(panel.overlay()->message().toString() == "Legacy message");
     FCITX_ASSERT(!panel.overlay()->candidateList());
     panel.setOverlayMessage(Text());
+    FCITX_ASSERT(!panel.overlay());
+
+    // Passing nullptr or an empty overlay clears any existing overlay.
+    panel.setOverlayMessage(Text("Temp"));
+    FCITX_ASSERT(panel.overlay());
+    panel.setOverlay(nullptr);
+    FCITX_ASSERT(!panel.overlay());
+
+    panel.setOverlayMessage(Text("Temp 2"));
+    FCITX_ASSERT(panel.overlay());
+    panel.setOverlay(std::make_unique<InputPanelOverlay>());
     FCITX_ASSERT(!panel.overlay());
 }
 

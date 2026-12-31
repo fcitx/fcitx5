@@ -156,7 +156,7 @@ public:
     /**
      * Set overlay content on the input panel.
      *
-     * Replacing with an empty InputPanelOverlay clears the current overlay.
+     * Passing nullptr or an empty InputPanelOverlay clears the current overlay.
      * The overlay will not be shown if input panel has regular content.
      *
      * @param overlay the overlay content to display.
@@ -165,7 +165,7 @@ public:
      *
      * @since 5.1.26
      */
-    void setOverlay(InputPanelOverlay overlay);
+    void setOverlay(std::unique_ptr<InputPanelOverlay> overlay);
 
     /**
      * Return the candidate list that should be displayed by the UI.

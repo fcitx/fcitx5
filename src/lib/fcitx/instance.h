@@ -524,7 +524,8 @@ public:
      * @see InputPanel::setOverlay
      * @since 5.1.26
      */
-    void showInputPanelOverlay(InputContext *ic, InputPanelOverlay overlay);
+    void showInputPanelOverlay(InputContext *ic,
+                               std::unique_ptr<InputPanelOverlay> overlay);
 
     /**
      * Check if need to invoke Instance::refresh.
