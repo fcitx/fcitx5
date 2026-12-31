@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-10-25 20:24+0000\n"
+"POT-Creation-Date: 2026-12-31 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: Qijia Liu, 2026\n"
 "Language-Team: Chinese (China) (https://app.transifex.com/fcitx/teams/12005/"
@@ -156,12 +156,12 @@ msgstr "已暂时启用补全。"
 msgid "Completion is enabled."
 msgstr "已启用补全。"
 
-#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:507
-#: src/lib/fcitx/instance.cpp:740 src/lib/fcitx/instance.cpp:919
+#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:602
+#: src/lib/fcitx/instance.cpp:842 src/lib/fcitx/instance.cpp:1021
 #: src/modules/notificationitem/notificationitem.cpp:115
 #: src/modules/notificationitem/notificationitem.cpp:128
 #: src/modules/notificationitem/notificationitem.cpp:286
-#: src/modules/xcb/xcbconnection.cpp:563 data/org.fcitx.Fcitx5.desktop.in.in:3
+#: src/modules/xcb/xcbconnection.cpp:566 data/org.fcitx.Fcitx5.desktop.in.in:3
 #: data/fcitx5-wayland-launcher.desktop.in.in:3
 #: data/org.fcitx.Fcitx5.metainfo.xml.in:7
 msgid "Input Method"
@@ -488,22 +488,22 @@ msgid "Accent Colors"
 msgstr "重点色"
 
 #: src/ui/classic/xcbtraywindow.cpp:53
-#: src/modules/notificationitem/dbusmenu.cpp:315
+#: src/modules/notificationitem/dbusmenu.cpp:326
 msgid "Group"
 msgstr "分组"
 
 #: src/ui/classic/xcbtraywindow.cpp:55
-#: src/modules/notificationitem/dbusmenu.cpp:325
+#: src/modules/notificationitem/dbusmenu.cpp:336
 msgid "Input Method Settings"
 msgstr "输入法设置"
 
 #: src/ui/classic/xcbtraywindow.cpp:56
-#: src/modules/notificationitem/dbusmenu.cpp:333
+#: src/modules/notificationitem/dbusmenu.cpp:344
 msgid "Restart"
 msgstr "重新启动"
 
 #: src/ui/classic/xcbtraywindow.cpp:57
-#: src/modules/notificationitem/dbusmenu.cpp:339
+#: src/modules/notificationitem/dbusmenu.cpp:350
 msgid "Exit"
 msgstr "退出"
 
@@ -617,63 +617,63 @@ msgstr "此选项需要 Wayland 混成器 (Wayland compositor) 支持。"
 msgid "KDE Plasma (Experimental)"
 msgstr "KDE Plasma (实验性)"
 
-#: src/ui/kimpanel/kimpanel.cpp:438
+#: src/ui/kimpanel/kimpanel.cpp:448
 msgid "Not available"
 msgstr "不可用"
 
-#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:414
+#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:466
 #: src/ui/classic/themes/default/theme.conf.in:2
 msgid "Default"
 msgstr "默认"
 
-#: src/lib/fcitx/instance.cpp:416
-#, c++-format
-msgid "Group {}"
-msgstr "分组 {}"
+#: src/lib/fcitx/instance.cpp:207
+msgid "(Not available)"
+msgstr "(不可用)"
 
-#: src/lib/fcitx/instance.cpp:462
-#, c++-format
-msgid "{0} ({1})"
-msgstr "{0} ({1})"
-
-#: src/lib/fcitx/instance.cpp:465
+#: src/lib/fcitx/instance.cpp:210
 #, c++-format
 msgid "{0} (Not available)"
 msgstr "{0} (不可用)"
 
-#: src/lib/fcitx/instance.cpp:467
-msgid "(Not available)"
-msgstr "(不可用)"
+#: src/lib/fcitx/instance.cpp:220
+#, c++-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
 
-#: src/lib/fcitx/instance.cpp:471
+#: src/lib/fcitx/instance.cpp:468
+#, c++-format
+msgid "Group {}"
+msgstr "分组 {}"
+
+#: src/lib/fcitx/instance.cpp:504
 #, c++-format
 msgid "Group {0}: {1}"
 msgstr "分组 {0}：{1}"
 
-#: src/lib/fcitx/instance.cpp:508 src/lib/fcitx/instance.cpp:741
-#: src/modules/xcb/xcbconnection.cpp:564
+#: src/lib/fcitx/instance.cpp:603 src/lib/fcitx/instance.cpp:843
+#: src/modules/xcb/xcbconnection.cpp:567
 msgid "Switch group"
 msgstr "切换分组"
 
-#: src/lib/fcitx/instance.cpp:509 src/modules/xcb/xcbconnection.cpp:565
+#: src/lib/fcitx/instance.cpp:604 src/modules/xcb/xcbconnection.cpp:568
 #, c++-format
 msgid "Switch group to {0}"
 msgstr "切换到分组 {0}"
 
-#: src/lib/fcitx/instance.cpp:742
+#: src/lib/fcitx/instance.cpp:844
 #, c++-format
 msgid "Switched group to {0}"
 msgstr "已切换到分组 {0}"
 
-#: src/lib/fcitx/instance.cpp:919
+#: src/lib/fcitx/instance.cpp:1021
 msgid "Preedit"
 msgstr "预编辑"
 
-#: src/lib/fcitx/instance.cpp:920
+#: src/lib/fcitx/instance.cpp:1022
 msgid "Preedit enabled"
 msgstr "预编辑已启用"
 
-#: src/lib/fcitx/instance.cpp:921
+#: src/lib/fcitx/instance.cpp:1023
 msgid "Preedit disabled"
 msgstr "预编辑已禁用"
 
@@ -840,15 +840,19 @@ msgstr "显示紧凑的输入法信息"
 msgid "Show first input method information"
 msgstr "显示第一个输入法的信息"
 
-#: src/lib/fcitx/globalconfig.cpp:220
+#: src/lib/fcitx/globalconfig.cpp:221
+msgid "Show input method list when switching input method"
+msgstr ""
+
+#: src/lib/fcitx/globalconfig.cpp:224
 msgid "Default Candidates per page"
 msgstr "缺省每页候选词"
 
-#: src/lib/fcitx/globalconfig.cpp:227
+#: src/lib/fcitx/globalconfig.cpp:231
 msgid "Override XKB Option"
 msgstr "覆盖 XKB 选项"
 
-#: src/lib/fcitx/globalconfig.cpp:231
+#: src/lib/fcitx/globalconfig.cpp:235
 msgid ""
 "Override the XKB option from display server. It will not affect the XKB "
 "option send to display, but just the XKB options for custom XKB layout. This "
@@ -858,33 +862,33 @@ msgstr ""
 "覆盖来自显示服务器的 XKB 选项。它不会影响发送给显示服务的 XKB 选项，仅会影响"
 "自定义的 XKB 布局"
 
-#: src/lib/fcitx/globalconfig.cpp:237
+#: src/lib/fcitx/globalconfig.cpp:241
 msgid "Custom XKB Option"
 msgstr "自定义 XKB 选项"
 
-#: src/lib/fcitx/globalconfig.cpp:247
+#: src/lib/fcitx/globalconfig.cpp:251
 msgid "Allow input method in the password field"
 msgstr "允许在密码框中使用输入法"
 
-#: src/lib/fcitx/globalconfig.cpp:250
+#: src/lib/fcitx/globalconfig.cpp:254
 msgid "Show preedit text when typing password"
 msgstr "输入密码时显示预编辑文本"
 
-#: src/lib/fcitx/globalconfig.cpp:254
+#: src/lib/fcitx/globalconfig.cpp:258
 msgid "Interval of saving user data in minutes"
 msgstr "保存用户数据的时间间隔（以分钟为单位）"
 
-#: src/lib/fcitx/globalconfig.cpp:258
+#: src/lib/fcitx/globalconfig.cpp:262
 msgid ""
 "If value is 0, the user data may only be saved when fcitx quits (e.g. "
 "logout)."
 msgstr "如果值为 0，那么用户数据仅会在 fctix 退出（比如您登出用户）时保存"
 
-#: src/lib/fcitx/globalconfig.cpp:262
+#: src/lib/fcitx/globalconfig.cpp:266
 msgid "Hotkey"
 msgstr "快捷键"
 
-#: src/lib/fcitx/globalconfig.cpp:264
+#: src/lib/fcitx/globalconfig.cpp:268
 msgid "Behavior"
 msgstr "行为"
 
@@ -2285,46 +2289,46 @@ msgstr "Enchant"
 msgid "Backends"
 msgstr "后端"
 
-#: src/modules/unicode/charselectdata.cpp:201
+#: src/modules/unicode/charselectdata.cpp:222
 #, c++-format
 msgid "CJK UNIFIED IDEOGRAPH-{0:X}"
 msgstr "中日韩统一表意文字-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:217
+#: src/modules/unicode/charselectdata.cpp:238
 #, c++-format
 msgid "HANGUL SYLLABLE {0}{1}{2}"
 msgstr "韩文音节 {0}{1}{2}"
 
-#: src/modules/unicode/charselectdata.cpp:220
+#: src/modules/unicode/charselectdata.cpp:241
 msgid "<Non Private Use High Surrogate>"
 msgstr "<非专用高半代理区>"
 
-#: src/modules/unicode/charselectdata.cpp:222
+#: src/modules/unicode/charselectdata.cpp:243
 msgid "<Private Use High Surrogate>"
 msgstr "<专用高半代理区>"
 
-#: src/modules/unicode/charselectdata.cpp:224
+#: src/modules/unicode/charselectdata.cpp:245
 msgid "<Low Surrogate>"
 msgstr "<低半代理区>"
 
-#: src/modules/unicode/charselectdata.cpp:226
+#: src/modules/unicode/charselectdata.cpp:247
 msgid "<Private Use>"
 msgstr "<专用区>"
 
-#: src/modules/unicode/charselectdata.cpp:229
+#: src/modules/unicode/charselectdata.cpp:250
 #, c++-format
 msgid "TANGUT IDEOGRAPH-{0:X}"
 msgstr "西夏文表意文字-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:232
+#: src/modules/unicode/charselectdata.cpp:252
 msgid "<Plane 15 Private Use>"
 msgstr "<15 号平面专用区> "
 
-#: src/modules/unicode/charselectdata.cpp:234
+#: src/modules/unicode/charselectdata.cpp:254
 msgid "<Plane 16 Private Use>"
 msgstr "<16 号平面专用区> "
 
-#: src/modules/unicode/charselectdata.cpp:264
+#: src/modules/unicode/charselectdata.cpp:274
 msgid "<not assigned>"
 msgstr "<未指派>"
 

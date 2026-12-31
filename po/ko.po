@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-09-25 20:24+0000\n"
+"POT-Creation-Date: 2026-12-31 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: Junghee Lee <daemul72@gmail.com>, 2026\n"
 "Language-Team: Korean (https://app.transifex.com/fcitx/teams/12005/ko/)\n"
@@ -158,12 +158,12 @@ msgstr "완성이 일시적으로 활성화되었습니다."
 msgid "Completion is enabled."
 msgstr "완성이 활성화되었습니다."
 
-#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:485
-#: src/lib/fcitx/instance.cpp:718 src/lib/fcitx/instance.cpp:897
+#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:602
+#: src/lib/fcitx/instance.cpp:842 src/lib/fcitx/instance.cpp:1021
 #: src/modules/notificationitem/notificationitem.cpp:115
 #: src/modules/notificationitem/notificationitem.cpp:128
 #: src/modules/notificationitem/notificationitem.cpp:286
-#: src/modules/xcb/xcbconnection.cpp:563 data/org.fcitx.Fcitx5.desktop.in.in:3
+#: src/modules/xcb/xcbconnection.cpp:566 data/org.fcitx.Fcitx5.desktop.in.in:3
 #: data/fcitx5-wayland-launcher.desktop.in.in:3
 #: data/org.fcitx.Fcitx5.metainfo.xml.in:7
 msgid "Input Method"
@@ -225,287 +225,287 @@ msgstr "마지막 후보"
 msgid "Bottom"
 msgstr "아래쪽"
 
-#: src/ui/classic/theme.h:76
+#: src/ui/classic/theme.h:101
 msgid "Input Panel Background"
 msgstr "입력 패널 배경"
 
-#: src/ui/classic/theme.h:76
+#: src/ui/classic/theme.h:101
 msgid "Input Panel Border"
 msgstr "입력 패널 테두리"
 
-#: src/ui/classic/theme.h:77
+#: src/ui/classic/theme.h:102
 msgid "Input Panel Highlight Candidate Background"
 msgstr "입력 패널 강조 후보 배경"
 
-#: src/ui/classic/theme.h:78
+#: src/ui/classic/theme.h:103
 msgid "Input Panel Highlight Candidate Border"
 msgstr "입력 패널 강조 후보 테두리"
 
-#: src/ui/classic/theme.h:78
+#: src/ui/classic/theme.h:103
 msgid "Input Panel Highlight"
 msgstr "입력 패널 강조 색상"
 
-#: src/ui/classic/theme.h:79
+#: src/ui/classic/theme.h:104
 msgid "Menu Background"
 msgstr "메뉴 배경"
 
-#: src/ui/classic/theme.h:79
+#: src/ui/classic/theme.h:104
 msgid "Menu Border"
 msgstr "메뉴 테두리"
 
-#: src/ui/classic/theme.h:80
+#: src/ui/classic/theme.h:105
 msgid "Menu Selected Item Background"
 msgstr "메뉴 선택 항목 배경"
 
-#: src/ui/classic/theme.h:80
+#: src/ui/classic/theme.h:105
 msgid "Menu Selected Item Border"
 msgstr "메뉴 선택 항목 테두리"
 
-#: src/ui/classic/theme.h:81
+#: src/ui/classic/theme.h:106
 msgid "Menu Separator"
 msgstr "메뉴 구분선"
 
-#: src/ui/classic/theme.h:85
+#: src/ui/classic/theme.h:110
 msgid "Margin Left"
 msgstr "왼쪽 여백"
 
-#: src/ui/classic/theme.h:87
+#: src/ui/classic/theme.h:112
 msgid "Margin Right"
 msgstr "오른쪽 여백"
 
-#: src/ui/classic/theme.h:89
+#: src/ui/classic/theme.h:114
 msgid "Margin Top"
 msgstr "상단 여백"
 
-#: src/ui/classic/theme.h:91
+#: src/ui/classic/theme.h:116
 msgid "Margin Bottom"
 msgstr "하단 여백"
 
-#: src/ui/classic/theme.h:96
+#: src/ui/classic/theme.h:121
 msgid "Background Image"
 msgstr "배경 이미지"
 
-#: src/ui/classic/theme.h:100
+#: src/ui/classic/theme.h:125
 msgid "Color"
 msgstr "색상"
 
-#: src/ui/classic/theme.h:104 src/ui/classic/theme.h:112
+#: src/ui/classic/theme.h:129 src/ui/classic/theme.h:137
 msgid "This option is only effective if image is not set."
 msgstr "이 옵션은 이미지가 설정되지 않은 경우에만 유효합니다."
 
-#: src/ui/classic/theme.h:108
+#: src/ui/classic/theme.h:133
 msgid "Border Color"
 msgstr "테두리 색상"
 
-#: src/ui/classic/theme.h:116
+#: src/ui/classic/theme.h:141
 msgid "Border width"
 msgstr "테두리 너비"
 
-#: src/ui/classic/theme.h:120
+#: src/ui/classic/theme.h:145
 msgid "This value should be less than any of margin value."
 msgstr "이 값은 여백 값보다 작아야 합니다."
 
-#: src/ui/classic/theme.h:121
+#: src/ui/classic/theme.h:146
 msgid "Overlay Image"
 msgstr "오버레이 이미지"
 
-#: src/ui/classic/theme.h:123
+#: src/ui/classic/theme.h:148
 msgid "Overlay position"
 msgstr "오버레이 위치"
 
-#: src/ui/classic/theme.h:124
+#: src/ui/classic/theme.h:149
 msgid "Overlay X offset"
 msgstr "오버레이 X 오프셋"
 
-#: src/ui/classic/theme.h:125
+#: src/ui/classic/theme.h:150
 msgid "Overlay Y offset"
 msgstr "오버레이 Y 오프셋"
 
-#: src/ui/classic/theme.h:127
+#: src/ui/classic/theme.h:152
 msgid "Hide overlay if size does not fit"
 msgstr "크기가 맞지 않으면 오버레이 숨기기"
 
-#: src/ui/classic/theme.h:129
+#: src/ui/classic/theme.h:154
 msgid "Margin"
 msgstr "여백"
 
-#: src/ui/classic/theme.h:131
+#: src/ui/classic/theme.h:156
 msgid "Overlay Clip Margin"
 msgstr "오버레이 클립 여백"
 
-#: src/ui/classic/theme.h:137
+#: src/ui/classic/theme.h:162
 msgid "Highlight Click Margin"
 msgstr "클릭 여백 강조표시"
 
-#: src/ui/classic/theme.h:140
+#: src/ui/classic/theme.h:165
 msgid "Image"
 msgstr "이미지"
 
-#: src/ui/classic/theme.h:142
+#: src/ui/classic/theme.h:167
 msgid "Click Margin"
 msgstr "여백 클릭"
 
-#: src/ui/classic/theme.h:146 src/ui/classic/theme.h:198
+#: src/ui/classic/theme.h:171 src/ui/classic/theme.h:223
 msgid "Normal text color"
 msgstr "일반 텍스트 색상"
 
-#: src/ui/classic/theme.h:149
+#: src/ui/classic/theme.h:174
 msgid "Highlight text color"
 msgstr "텍스트 색상 강조표시"
 
-#: src/ui/classic/theme.h:151
+#: src/ui/classic/theme.h:176
 msgid "Highlight Background color"
 msgstr "배경 색상 강조표시"
 
-#: src/ui/classic/theme.h:154
+#: src/ui/classic/theme.h:179
 msgid "Highlight Candidate Text Color"
 msgstr "강조 후보 텍스트 색상"
 
-#: src/ui/classic/theme.h:157
+#: src/ui/classic/theme.h:182
 msgid "Candidate Label Text Size Factor"
 msgstr "후보 레이블 텍스트 크기 배율"
 
-#: src/ui/classic/theme.h:160
+#: src/ui/classic/theme.h:185
 msgid "Candidate Label Text Color"
 msgstr "후보 레이블 텍스트 색상"
 
-#: src/ui/classic/theme.h:163
+#: src/ui/classic/theme.h:188
 msgid "Highlight Candidate Label Text Color"
 msgstr "강조 후보 레이블 텍스트 색상"
 
-#: src/ui/classic/theme.h:165
+#: src/ui/classic/theme.h:190
 msgid "Candidate Comment Text Size Factor"
 msgstr "후보 설명 텍스트 크기 배율"
 
-#: src/ui/classic/theme.h:168
+#: src/ui/classic/theme.h:193
 msgid "Candidate Comment Text Color"
 msgstr "후보 설명 텍스트 색상"
 
-#: src/ui/classic/theme.h:171
+#: src/ui/classic/theme.h:196
 msgid "Highlight Candidate Comment Text Color"
 msgstr "강조 후보 설명 텍스트 색상"
 
-#: src/ui/classic/theme.h:172 src/ui/classic/theme.h:204
+#: src/ui/classic/theme.h:197 src/ui/classic/theme.h:229
 msgid "Enable Blur on KWin"
 msgstr "KWin에서 블러 활성화"
 
-#: src/ui/classic/theme.h:174 src/ui/classic/theme.h:206
+#: src/ui/classic/theme.h:199 src/ui/classic/theme.h:231
 msgid "Blur mask"
 msgstr "블러 마스크"
 
-#: src/ui/classic/theme.h:175 src/ui/classic/theme.h:207
+#: src/ui/classic/theme.h:200 src/ui/classic/theme.h:232
 msgid "Blur Margin"
 msgstr "블러 여백"
 
-#: src/ui/classic/theme.h:178
+#: src/ui/classic/theme.h:203
 msgid "Use all horizontal space for highlight when it is vertical list"
 msgstr "세로 목록 일 때 강조 표시에 모든 가로 공간 사용"
 
-#: src/ui/classic/theme.h:182
+#: src/ui/classic/theme.h:207
 msgid "Page button vertical alignment"
 msgstr "페이지 버튼 수직 정렬"
 
-#: src/ui/classic/theme.h:185 src/ui/classic/theme.h:209
+#: src/ui/classic/theme.h:210 src/ui/classic/theme.h:234
 msgid "Background"
 msgstr "배경"
 
-#: src/ui/classic/theme.h:187 src/ui/classic/theme.h:211
+#: src/ui/classic/theme.h:212 src/ui/classic/theme.h:236
 msgid "Highlight Background"
 msgstr "배경 강조표시"
 
-#: src/ui/classic/theme.h:189 src/ui/classic/theme.h:217
+#: src/ui/classic/theme.h:214 src/ui/classic/theme.h:242
 msgid "Margin around all content"
 msgstr "모든 콘텐츠 주변의 여백"
 
-#: src/ui/classic/theme.h:191 src/ui/classic/theme.h:219
+#: src/ui/classic/theme.h:216 src/ui/classic/theme.h:244
 msgid "Margin around text"
 msgstr "텍스트 주변 여백"
 
-#: src/ui/classic/theme.h:192
+#: src/ui/classic/theme.h:217
 msgid "Prev Page Button"
 msgstr "이전 페이지 버튼"
 
-#: src/ui/classic/theme.h:193
+#: src/ui/classic/theme.h:218
 msgid "Next Page Button"
 msgstr "다음 페이지 버튼"
 
-#: src/ui/classic/theme.h:195
+#: src/ui/classic/theme.h:220
 msgid "Shadow Margin"
 msgstr "그림자 여백"
 
-#: src/ui/classic/theme.h:201
+#: src/ui/classic/theme.h:226
 msgid "Selected Item text color"
 msgstr "선택 항목 텍스트 색상"
 
-#: src/ui/classic/theme.h:203
+#: src/ui/classic/theme.h:228
 msgid "Spacing"
 msgstr "간격"
 
-#: src/ui/classic/theme.h:213
+#: src/ui/classic/theme.h:238
 msgid "Separator Background"
 msgstr "구분자 배경"
 
-#: src/ui/classic/theme.h:214
+#: src/ui/classic/theme.h:239
 msgid "Check box"
 msgstr "체크 박스"
 
-#: src/ui/classic/theme.h:215
+#: src/ui/classic/theme.h:240
 msgid "Sub Menu"
 msgstr "하위 메뉴"
 
-#: src/ui/classic/theme.h:222
+#: src/ui/classic/theme.h:247
 msgid "Name"
 msgstr "이름"
 
-#: src/ui/classic/theme.h:223
+#: src/ui/classic/theme.h:248
 msgid "Version"
 msgstr "버전"
 
-#: src/ui/classic/theme.h:224
+#: src/ui/classic/theme.h:249
 msgid "Author"
 msgstr "작성자"
 
-#: src/ui/classic/theme.h:226
+#: src/ui/classic/theme.h:251
 msgid "Description"
 msgstr "설명"
 
-#: src/ui/classic/theme.h:230
+#: src/ui/classic/theme.h:255
 msgid "Metadata"
 msgstr "메타데이터"
 
-#: src/ui/classic/theme.h:232
+#: src/ui/classic/theme.h:258
 msgid "Supported image scale"
 msgstr ""
 
-#: src/ui/classic/theme.h:235
+#: src/ui/classic/theme.h:261
 msgid "Input Panel"
 msgstr "입력 패널"
 
-#: src/ui/classic/theme.h:236
+#: src/ui/classic/theme.h:262
 msgid "Menu"
 msgstr "메뉴"
 
-#: src/ui/classic/theme.h:238
+#: src/ui/classic/theme.h:264
 msgid "Accent Colors"
 msgstr "강조 색상"
 
 #: src/ui/classic/xcbtraywindow.cpp:53
-#: src/modules/notificationitem/dbusmenu.cpp:244
+#: src/modules/notificationitem/dbusmenu.cpp:326
 msgid "Group"
 msgstr "그룹"
 
 #: src/ui/classic/xcbtraywindow.cpp:55
-#: src/modules/notificationitem/dbusmenu.cpp:254
+#: src/modules/notificationitem/dbusmenu.cpp:336
 msgid "Input Method Settings"
 msgstr "입력기 설정"
 
 #: src/ui/classic/xcbtraywindow.cpp:56
-#: src/modules/notificationitem/dbusmenu.cpp:262
+#: src/modules/notificationitem/dbusmenu.cpp:344
 msgid "Restart"
 msgstr "재시작"
 
 #: src/ui/classic/xcbtraywindow.cpp:57
-#: src/modules/notificationitem/dbusmenu.cpp:268
+#: src/modules/notificationitem/dbusmenu.cpp:350
 msgid "Exit"
 msgstr "나가기"
 
@@ -620,63 +620,63 @@ msgstr "이 옵션은 Wayland 컴포지터의 지원이 필요합니다."
 msgid "KDE Plasma (Experimental)"
 msgstr "KDE 플라즈마 (실험용)"
 
-#: src/ui/kimpanel/kimpanel.cpp:438
+#: src/ui/kimpanel/kimpanel.cpp:448
 msgid "Not available"
 msgstr "사용할 수 없음"
 
-#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:392
+#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:466
 #: src/ui/classic/themes/default/theme.conf.in:2
 msgid "Default"
 msgstr "기본값"
 
-#: src/lib/fcitx/instance.cpp:394
-#, c++-format
-msgid "Group {}"
-msgstr "그룹 {}"
+#: src/lib/fcitx/instance.cpp:207
+msgid "(Not available)"
+msgstr "(사용할 수 없음)"
 
-#: src/lib/fcitx/instance.cpp:440
-#, c++-format
-msgid "{0} ({1})"
-msgstr "{0} ({1})"
-
-#: src/lib/fcitx/instance.cpp:443
+#: src/lib/fcitx/instance.cpp:210
 #, c++-format
 msgid "{0} (Not available)"
 msgstr "{0} (사용할 수 없음)"
 
-#: src/lib/fcitx/instance.cpp:445
-msgid "(Not available)"
-msgstr "(사용할 수 없음)"
+#: src/lib/fcitx/instance.cpp:220
+#, c++-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
 
-#: src/lib/fcitx/instance.cpp:449
+#: src/lib/fcitx/instance.cpp:468
+#, c++-format
+msgid "Group {}"
+msgstr "그룹 {}"
+
+#: src/lib/fcitx/instance.cpp:504
 #, c++-format
 msgid "Group {0}: {1}"
 msgstr "그룹 {0}: {1}"
 
-#: src/lib/fcitx/instance.cpp:486 src/lib/fcitx/instance.cpp:719
-#: src/modules/xcb/xcbconnection.cpp:564
+#: src/lib/fcitx/instance.cpp:603 src/lib/fcitx/instance.cpp:843
+#: src/modules/xcb/xcbconnection.cpp:567
 msgid "Switch group"
 msgstr "그룹 전환"
 
-#: src/lib/fcitx/instance.cpp:487 src/modules/xcb/xcbconnection.cpp:565
+#: src/lib/fcitx/instance.cpp:604 src/modules/xcb/xcbconnection.cpp:568
 #, c++-format
 msgid "Switch group to {0}"
 msgstr "{0}(으)로 그룹 전환"
 
-#: src/lib/fcitx/instance.cpp:720
+#: src/lib/fcitx/instance.cpp:844
 #, c++-format
 msgid "Switched group to {0}"
 msgstr "{0}(으)로 그룹 전환됨"
 
-#: src/lib/fcitx/instance.cpp:897
+#: src/lib/fcitx/instance.cpp:1021
 msgid "Preedit"
 msgstr "사전편집"
 
-#: src/lib/fcitx/instance.cpp:898
+#: src/lib/fcitx/instance.cpp:1022
 msgid "Preedit enabled"
 msgstr "사전편집 활성화"
 
-#: src/lib/fcitx/instance.cpp:899
+#: src/lib/fcitx/instance.cpp:1023
 msgid "Preedit disabled"
 msgstr "사전편집 비활성화"
 
@@ -843,15 +843,19 @@ msgstr "간결한 입력기 정보 표시"
 msgid "Show first input method information"
 msgstr "첫 번째 입력기 정보 표시"
 
-#: src/lib/fcitx/globalconfig.cpp:220
+#: src/lib/fcitx/globalconfig.cpp:221
+msgid "Show input method list when switching input method"
+msgstr ""
+
+#: src/lib/fcitx/globalconfig.cpp:224
 msgid "Default Candidates per page"
 msgstr ""
 
-#: src/lib/fcitx/globalconfig.cpp:227
+#: src/lib/fcitx/globalconfig.cpp:231
 msgid "Override XKB Option"
 msgstr "XKB 옵션 재정의"
 
-#: src/lib/fcitx/globalconfig.cpp:231
+#: src/lib/fcitx/globalconfig.cpp:235
 msgid ""
 "Override the XKB option from display server. It will not affect the XKB "
 "option send to display, but just the XKB options for custom XKB layout. This "
@@ -859,23 +863,23 @@ msgid ""
 "Wayland Compositor."
 msgstr ""
 
-#: src/lib/fcitx/globalconfig.cpp:237
+#: src/lib/fcitx/globalconfig.cpp:241
 msgid "Custom XKB Option"
 msgstr "사용자 지정 XKB 옵션"
 
-#: src/lib/fcitx/globalconfig.cpp:247
+#: src/lib/fcitx/globalconfig.cpp:251
 msgid "Allow input method in the password field"
 msgstr "비밀번호 입력란에서 입력기 허용"
 
-#: src/lib/fcitx/globalconfig.cpp:250
+#: src/lib/fcitx/globalconfig.cpp:254
 msgid "Show preedit text when typing password"
 msgstr "비밀번호 입력 시 사전편집 텍스트 표시"
 
-#: src/lib/fcitx/globalconfig.cpp:254
+#: src/lib/fcitx/globalconfig.cpp:258
 msgid "Interval of saving user data in minutes"
 msgstr "사용자 데이터 저장 간격(분)"
 
-#: src/lib/fcitx/globalconfig.cpp:258
+#: src/lib/fcitx/globalconfig.cpp:262
 msgid ""
 "If value is 0, the user data may only be saved when fcitx quits (e.g. "
 "logout)."
@@ -883,11 +887,11 @@ msgstr ""
 "값이 0이면 사용자 데이터는 Fcitx가 종료될 때만(예: 로그아웃) 저장될 수 있습니"
 "다."
 
-#: src/lib/fcitx/globalconfig.cpp:262
+#: src/lib/fcitx/globalconfig.cpp:266
 msgid "Hotkey"
 msgstr "단축키"
 
-#: src/lib/fcitx/globalconfig.cpp:264
+#: src/lib/fcitx/globalconfig.cpp:268
 msgid "Behavior"
 msgstr "동작방식"
 
@@ -2219,26 +2223,26 @@ msgstr ""
 "자세한 내용은 https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland 를 참조하십"
 "시오."
 
-#: src/modules/imselector/imselector.h:32
+#: src/modules/imselector/imselector.h:33
 #: src/modules/quickphrase/quickphrase.h:38 src/modules/unicode/unicode.h:28
 #: src/modules/clipboard/clipboard.h:50
 msgid "Trigger Key"
 msgstr "트리거 키"
 
-#: src/modules/imselector/imselector.h:38
+#: src/modules/imselector/imselector.h:39
 msgid "Trigger Key for only current input context"
 msgstr "현재 입력 컨텍스트에 대한 트리거 키"
 
-#: src/modules/imselector/imselector.h:44
+#: src/modules/imselector/imselector.h:45
 msgid "Hotkey for switching to the N-th input method"
 msgstr "N번째 입력기로 전환하기 위한 단축키"
 
-#: src/modules/imselector/imselector.h:49
-#: src/modules/imselector/imselector.h:59
+#: src/modules/imselector/imselector.h:50
+#: src/modules/imselector/imselector.h:60
 msgid "The n-th hotkey in the list selects the n-th input method."
 msgstr "목록의 n번째 단축키는 n번째 입력기를 선택합니다."
 
-#: src/modules/imselector/imselector.h:53
+#: src/modules/imselector/imselector.h:54
 msgid ""
 "Hotkey for switching to the N-th input method for only current input context"
 msgstr "현재 입력 컨텍스트에 대해서만 N번째 입력기로 전환하기 위한 단축키"
@@ -2291,46 +2295,46 @@ msgstr "인챈트"
 msgid "Backends"
 msgstr "백엔드"
 
-#: src/modules/unicode/charselectdata.cpp:201
+#: src/modules/unicode/charselectdata.cpp:222
 #, c++-format
 msgid "CJK UNIFIED IDEOGRAPH-{0:X}"
 msgstr "CJK 통합 한자-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:217
+#: src/modules/unicode/charselectdata.cpp:238
 #, c++-format
 msgid "HANGUL SYLLABLE {0}{1}{2}"
 msgstr "한글 음절 {0}{1}{2}"
 
-#: src/modules/unicode/charselectdata.cpp:220
+#: src/modules/unicode/charselectdata.cpp:241
 msgid "<Non Private Use High Surrogate>"
 msgstr "<비 개인용 상위 확장코드>"
 
-#: src/modules/unicode/charselectdata.cpp:222
+#: src/modules/unicode/charselectdata.cpp:243
 msgid "<Private Use High Surrogate>"
 msgstr "<개인용 상위 확장코드>"
 
-#: src/modules/unicode/charselectdata.cpp:224
+#: src/modules/unicode/charselectdata.cpp:245
 msgid "<Low Surrogate>"
 msgstr "<하위 확장코드>"
 
-#: src/modules/unicode/charselectdata.cpp:226
+#: src/modules/unicode/charselectdata.cpp:247
 msgid "<Private Use>"
 msgstr "<Private Use>"
 
-#: src/modules/unicode/charselectdata.cpp:229
+#: src/modules/unicode/charselectdata.cpp:250
 #, c++-format
 msgid "TANGUT IDEOGRAPH-{0:X}"
 msgstr "탕구트 표의문자-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:232
+#: src/modules/unicode/charselectdata.cpp:252
 msgid "<Plane 15 Private Use>"
 msgstr "<평면 15 사용자 지정 영역>"
 
-#: src/modules/unicode/charselectdata.cpp:234
+#: src/modules/unicode/charselectdata.cpp:254
 msgid "<Plane 16 Private Use>"
 msgstr "<평면 16 사용자 지정 영역>"
 
-#: src/modules/unicode/charselectdata.cpp:264
+#: src/modules/unicode/charselectdata.cpp:274
 msgid "<not assigned>"
 msgstr "<할당 안됨>"
 

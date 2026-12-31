@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-09-25 20:24+0000\n"
+"POT-Creation-Date: 2026-12-31 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: UTUMI Hirosi <utuhiro78@yahoo.co.jp>, 2026\n"
 "Language-Team: Japanese (https://app.transifex.com/fcitx/teams/12005/ja/)\n"
@@ -157,12 +157,12 @@ msgstr "補完は一時的に有効です。"
 msgid "Completion is enabled."
 msgstr "補完は有効です。"
 
-#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:485
-#: src/lib/fcitx/instance.cpp:718 src/lib/fcitx/instance.cpp:897
+#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:602
+#: src/lib/fcitx/instance.cpp:842 src/lib/fcitx/instance.cpp:1021
 #: src/modules/notificationitem/notificationitem.cpp:115
 #: src/modules/notificationitem/notificationitem.cpp:128
 #: src/modules/notificationitem/notificationitem.cpp:286
-#: src/modules/xcb/xcbconnection.cpp:563 data/org.fcitx.Fcitx5.desktop.in.in:3
+#: src/modules/xcb/xcbconnection.cpp:566 data/org.fcitx.Fcitx5.desktop.in.in:3
 #: data/fcitx5-wayland-launcher.desktop.in.in:3
 #: data/org.fcitx.Fcitx5.metainfo.xml.in:7
 msgid "Input Method"
@@ -224,287 +224,287 @@ msgstr "最後の候補"
 msgid "Bottom"
 msgstr "下"
 
-#: src/ui/classic/theme.h:76
+#: src/ui/classic/theme.h:101
 msgid "Input Panel Background"
 msgstr "入力パネルの背景"
 
-#: src/ui/classic/theme.h:76
+#: src/ui/classic/theme.h:101
 msgid "Input Panel Border"
 msgstr "入力パネルの枠線"
 
-#: src/ui/classic/theme.h:77
+#: src/ui/classic/theme.h:102
 msgid "Input Panel Highlight Candidate Background"
 msgstr "入力パネルのハイライト候補の背景"
 
-#: src/ui/classic/theme.h:78
+#: src/ui/classic/theme.h:103
 msgid "Input Panel Highlight Candidate Border"
 msgstr "入力パネルのハイライト候補の枠線"
 
-#: src/ui/classic/theme.h:78
+#: src/ui/classic/theme.h:103
 msgid "Input Panel Highlight"
 msgstr "入力パネルのハイライト"
 
-#: src/ui/classic/theme.h:79
+#: src/ui/classic/theme.h:104
 msgid "Menu Background"
 msgstr "メニューの背景"
 
-#: src/ui/classic/theme.h:79
+#: src/ui/classic/theme.h:104
 msgid "Menu Border"
 msgstr "メニューの枠線"
 
-#: src/ui/classic/theme.h:80
+#: src/ui/classic/theme.h:105
 msgid "Menu Selected Item Background"
 msgstr "メニュー選択項目の背景"
 
-#: src/ui/classic/theme.h:80
+#: src/ui/classic/theme.h:105
 msgid "Menu Selected Item Border"
 msgstr "メニュー選択項目の枠線"
 
-#: src/ui/classic/theme.h:81
+#: src/ui/classic/theme.h:106
 msgid "Menu Separator"
 msgstr "メニューの区切り"
 
-#: src/ui/classic/theme.h:85
+#: src/ui/classic/theme.h:110
 msgid "Margin Left"
 msgstr "左マージン"
 
-#: src/ui/classic/theme.h:87
+#: src/ui/classic/theme.h:112
 msgid "Margin Right"
 msgstr "右マージン"
 
-#: src/ui/classic/theme.h:89
+#: src/ui/classic/theme.h:114
 msgid "Margin Top"
 msgstr "上マージン"
 
-#: src/ui/classic/theme.h:91
+#: src/ui/classic/theme.h:116
 msgid "Margin Bottom"
 msgstr "下マージン"
 
-#: src/ui/classic/theme.h:96
+#: src/ui/classic/theme.h:121
 msgid "Background Image"
 msgstr "背景画像"
 
-#: src/ui/classic/theme.h:100
+#: src/ui/classic/theme.h:125
 msgid "Color"
 msgstr "色"
 
-#: src/ui/classic/theme.h:104 src/ui/classic/theme.h:112
+#: src/ui/classic/theme.h:129 src/ui/classic/theme.h:137
 msgid "This option is only effective if image is not set."
 msgstr "このオプションは画像が設定されていない場合にのみ有効です。"
 
-#: src/ui/classic/theme.h:108
+#: src/ui/classic/theme.h:133
 msgid "Border Color"
 msgstr "ボーダーの色"
 
-#: src/ui/classic/theme.h:116
+#: src/ui/classic/theme.h:141
 msgid "Border width"
 msgstr "ボーダーの幅"
 
-#: src/ui/classic/theme.h:120
+#: src/ui/classic/theme.h:145
 msgid "This value should be less than any of margin value."
 msgstr "この値はどのマージンの値よりも小さくする必要があります。"
 
-#: src/ui/classic/theme.h:121
+#: src/ui/classic/theme.h:146
 msgid "Overlay Image"
 msgstr "オーバーレイ画像"
 
-#: src/ui/classic/theme.h:123
+#: src/ui/classic/theme.h:148
 msgid "Overlay position"
 msgstr "オーバーレイの位置"
 
-#: src/ui/classic/theme.h:124
+#: src/ui/classic/theme.h:149
 msgid "Overlay X offset"
 msgstr "Xオフセットのオーバーレイ"
 
-#: src/ui/classic/theme.h:125
+#: src/ui/classic/theme.h:150
 msgid "Overlay Y offset"
 msgstr "Yオフセットのオーバーレイ"
 
-#: src/ui/classic/theme.h:127
+#: src/ui/classic/theme.h:152
 msgid "Hide overlay if size does not fit"
 msgstr "サイズが合わない場合はオーバーレイを非表示にする"
 
-#: src/ui/classic/theme.h:129
+#: src/ui/classic/theme.h:154
 msgid "Margin"
 msgstr "マージン "
 
-#: src/ui/classic/theme.h:131
+#: src/ui/classic/theme.h:156
 msgid "Overlay Clip Margin"
 msgstr "クリップマージンのオーバーレイ"
 
-#: src/ui/classic/theme.h:137
+#: src/ui/classic/theme.h:162
 msgid "Highlight Click Margin"
 msgstr "ハイライトクリックマージン"
 
-#: src/ui/classic/theme.h:140
+#: src/ui/classic/theme.h:165
 msgid "Image"
 msgstr "画像"
 
-#: src/ui/classic/theme.h:142
+#: src/ui/classic/theme.h:167
 msgid "Click Margin"
 msgstr "クリックマージン"
 
-#: src/ui/classic/theme.h:146 src/ui/classic/theme.h:198
+#: src/ui/classic/theme.h:171 src/ui/classic/theme.h:223
 msgid "Normal text color"
 msgstr "ノーマルテキスト色"
 
-#: src/ui/classic/theme.h:149
+#: src/ui/classic/theme.h:174
 msgid "Highlight text color"
 msgstr "ハイライトテキスト色"
 
-#: src/ui/classic/theme.h:151
+#: src/ui/classic/theme.h:176
 msgid "Highlight Background color"
 msgstr "ハイライト背景色"
 
-#: src/ui/classic/theme.h:154
+#: src/ui/classic/theme.h:179
 msgid "Highlight Candidate Text Color"
 msgstr "候補テキストの色をハイライト"
 
-#: src/ui/classic/theme.h:157
+#: src/ui/classic/theme.h:182
 msgid "Candidate Label Text Size Factor"
 msgstr "候補ラベルテキストのサイズ係数"
 
-#: src/ui/classic/theme.h:160
+#: src/ui/classic/theme.h:185
 msgid "Candidate Label Text Color"
 msgstr "候補ラベルテキストの色"
 
-#: src/ui/classic/theme.h:163
+#: src/ui/classic/theme.h:188
 msgid "Highlight Candidate Label Text Color"
 msgstr "候補ラベルテキストの色をハイライト"
 
-#: src/ui/classic/theme.h:165
+#: src/ui/classic/theme.h:190
 msgid "Candidate Comment Text Size Factor"
 msgstr "候補コメントテキストのサイズ係数"
 
-#: src/ui/classic/theme.h:168
+#: src/ui/classic/theme.h:193
 msgid "Candidate Comment Text Color"
 msgstr "候補コメントテキストの色"
 
-#: src/ui/classic/theme.h:171
+#: src/ui/classic/theme.h:196
 msgid "Highlight Candidate Comment Text Color"
 msgstr "候補コメントテキストの色をハイライト"
 
-#: src/ui/classic/theme.h:172 src/ui/classic/theme.h:204
+#: src/ui/classic/theme.h:197 src/ui/classic/theme.h:229
 msgid "Enable Blur on KWin"
 msgstr "KWin でブラーを有効にする"
 
-#: src/ui/classic/theme.h:174 src/ui/classic/theme.h:206
+#: src/ui/classic/theme.h:199 src/ui/classic/theme.h:231
 msgid "Blur mask"
 msgstr "ブラーマスク"
 
-#: src/ui/classic/theme.h:175 src/ui/classic/theme.h:207
+#: src/ui/classic/theme.h:200 src/ui/classic/theme.h:232
 msgid "Blur Margin"
 msgstr "ブラーのマージン"
 
-#: src/ui/classic/theme.h:178
+#: src/ui/classic/theme.h:203
 msgid "Use all horizontal space for highlight when it is vertical list"
 msgstr "候補リストが縦の場合は、ハイライト時にすべての水平スペースを使用する"
 
-#: src/ui/classic/theme.h:182
+#: src/ui/classic/theme.h:207
 msgid "Page button vertical alignment"
 msgstr "ページボタンの垂直方向の配置"
 
-#: src/ui/classic/theme.h:185 src/ui/classic/theme.h:209
+#: src/ui/classic/theme.h:210 src/ui/classic/theme.h:234
 msgid "Background"
 msgstr "背景"
 
-#: src/ui/classic/theme.h:187 src/ui/classic/theme.h:211
+#: src/ui/classic/theme.h:212 src/ui/classic/theme.h:236
 msgid "Highlight Background"
 msgstr "ハイライト背景"
 
-#: src/ui/classic/theme.h:189 src/ui/classic/theme.h:217
+#: src/ui/classic/theme.h:214 src/ui/classic/theme.h:242
 msgid "Margin around all content"
 msgstr "全コンテンツの周りのマージン"
 
-#: src/ui/classic/theme.h:191 src/ui/classic/theme.h:219
+#: src/ui/classic/theme.h:216 src/ui/classic/theme.h:244
 msgid "Margin around text"
 msgstr "テキストの周りのマージン"
 
-#: src/ui/classic/theme.h:192
+#: src/ui/classic/theme.h:217
 msgid "Prev Page Button"
 msgstr "前ページのボタン"
 
-#: src/ui/classic/theme.h:193
+#: src/ui/classic/theme.h:218
 msgid "Next Page Button"
 msgstr "次ページボタン"
 
-#: src/ui/classic/theme.h:195
+#: src/ui/classic/theme.h:220
 msgid "Shadow Margin"
 msgstr "影のマージン"
 
-#: src/ui/classic/theme.h:201
+#: src/ui/classic/theme.h:226
 msgid "Selected Item text color"
 msgstr "選択した項目の文字色"
 
-#: src/ui/classic/theme.h:203
+#: src/ui/classic/theme.h:228
 msgid "Spacing"
 msgstr "間隔"
 
-#: src/ui/classic/theme.h:213
+#: src/ui/classic/theme.h:238
 msgid "Separator Background"
 msgstr "セパレーターの背景"
 
-#: src/ui/classic/theme.h:214
+#: src/ui/classic/theme.h:239
 msgid "Check box"
 msgstr "チェックボックス"
 
-#: src/ui/classic/theme.h:215
+#: src/ui/classic/theme.h:240
 msgid "Sub Menu"
 msgstr "サブメニュー"
 
-#: src/ui/classic/theme.h:222
+#: src/ui/classic/theme.h:247
 msgid "Name"
 msgstr "名前"
 
-#: src/ui/classic/theme.h:223
+#: src/ui/classic/theme.h:248
 msgid "Version"
 msgstr "バージョン"
 
-#: src/ui/classic/theme.h:224
+#: src/ui/classic/theme.h:249
 msgid "Author"
 msgstr "作者"
 
-#: src/ui/classic/theme.h:226
+#: src/ui/classic/theme.h:251
 msgid "Description"
 msgstr "詳細"
 
-#: src/ui/classic/theme.h:230
+#: src/ui/classic/theme.h:255
 msgid "Metadata"
 msgstr "メタデータ"
 
-#: src/ui/classic/theme.h:232
+#: src/ui/classic/theme.h:258
 msgid "Supported image scale"
 msgstr "サポートされている画像スケール"
 
-#: src/ui/classic/theme.h:235
+#: src/ui/classic/theme.h:261
 msgid "Input Panel"
 msgstr "入力パネル"
 
-#: src/ui/classic/theme.h:236
+#: src/ui/classic/theme.h:262
 msgid "Menu"
 msgstr "メニュー"
 
-#: src/ui/classic/theme.h:238
+#: src/ui/classic/theme.h:264
 msgid "Accent Colors"
 msgstr "アクセントカラー"
 
 #: src/ui/classic/xcbtraywindow.cpp:53
-#: src/modules/notificationitem/dbusmenu.cpp:244
+#: src/modules/notificationitem/dbusmenu.cpp:326
 msgid "Group"
 msgstr "グループ"
 
 #: src/ui/classic/xcbtraywindow.cpp:55
-#: src/modules/notificationitem/dbusmenu.cpp:254
+#: src/modules/notificationitem/dbusmenu.cpp:336
 msgid "Input Method Settings"
 msgstr "入力メソッドの設定"
 
 #: src/ui/classic/xcbtraywindow.cpp:56
-#: src/modules/notificationitem/dbusmenu.cpp:262
+#: src/modules/notificationitem/dbusmenu.cpp:344
 msgid "Restart"
 msgstr "再起動"
 
 #: src/ui/classic/xcbtraywindow.cpp:57
-#: src/modules/notificationitem/dbusmenu.cpp:268
+#: src/modules/notificationitem/dbusmenu.cpp:350
 msgid "Exit"
 msgstr "閉じる"
 
@@ -622,63 +622,63 @@ msgstr "このオプションには Wayland コンポジターのサポートが
 msgid "KDE Plasma (Experimental)"
 msgstr "KDE Plasma（実験的）"
 
-#: src/ui/kimpanel/kimpanel.cpp:438
+#: src/ui/kimpanel/kimpanel.cpp:448
 msgid "Not available"
 msgstr "使用不可"
 
-#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:392
+#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:466
 #: src/ui/classic/themes/default/theme.conf.in:2
 msgid "Default"
 msgstr "デフォルト"
 
-#: src/lib/fcitx/instance.cpp:394
-#, c++-format
-msgid "Group {}"
-msgstr "グループ {}"
+#: src/lib/fcitx/instance.cpp:207
+msgid "(Not available)"
+msgstr "(使用不可)"
 
-#: src/lib/fcitx/instance.cpp:440
-#, c++-format
-msgid "{0} ({1})"
-msgstr "{0} ({1})"
-
-#: src/lib/fcitx/instance.cpp:443
+#: src/lib/fcitx/instance.cpp:210
 #, c++-format
 msgid "{0} (Not available)"
 msgstr "{0} (使用不可)"
 
-#: src/lib/fcitx/instance.cpp:445
-msgid "(Not available)"
-msgstr "(使用不可)"
+#: src/lib/fcitx/instance.cpp:220
+#, c++-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
 
-#: src/lib/fcitx/instance.cpp:449
+#: src/lib/fcitx/instance.cpp:468
+#, c++-format
+msgid "Group {}"
+msgstr "グループ {}"
+
+#: src/lib/fcitx/instance.cpp:504
 #, c++-format
 msgid "Group {0}: {1}"
 msgstr "グループ {0}: {1}"
 
-#: src/lib/fcitx/instance.cpp:486 src/lib/fcitx/instance.cpp:719
-#: src/modules/xcb/xcbconnection.cpp:564
+#: src/lib/fcitx/instance.cpp:603 src/lib/fcitx/instance.cpp:843
+#: src/modules/xcb/xcbconnection.cpp:567
 msgid "Switch group"
 msgstr "グループの切り替え"
 
-#: src/lib/fcitx/instance.cpp:487 src/modules/xcb/xcbconnection.cpp:565
+#: src/lib/fcitx/instance.cpp:604 src/modules/xcb/xcbconnection.cpp:568
 #, c++-format
 msgid "Switch group to {0}"
 msgstr "{0} にグループを切り替える"
 
-#: src/lib/fcitx/instance.cpp:720
+#: src/lib/fcitx/instance.cpp:844
 #, c++-format
 msgid "Switched group to {0}"
 msgstr "{0} にグループを切り替えました"
 
-#: src/lib/fcitx/instance.cpp:897
+#: src/lib/fcitx/instance.cpp:1021
 msgid "Preedit"
 msgstr "プリエディット"
 
-#: src/lib/fcitx/instance.cpp:898
+#: src/lib/fcitx/instance.cpp:1022
 msgid "Preedit enabled"
 msgstr "プリエディット有効"
 
-#: src/lib/fcitx/instance.cpp:899
+#: src/lib/fcitx/instance.cpp:1023
 msgid "Preedit disabled"
 msgstr "プリエディット無効"
 
@@ -849,15 +849,19 @@ msgstr "入力メソッドの情報をコンパクトに表示する"
 msgid "Show first input method information"
 msgstr "第1入力メソッドの情報を表示する"
 
-#: src/lib/fcitx/globalconfig.cpp:220
+#: src/lib/fcitx/globalconfig.cpp:221
+msgid "Show input method list when switching input method"
+msgstr ""
+
+#: src/lib/fcitx/globalconfig.cpp:224
 msgid "Default Candidates per page"
 msgstr "ページあたりのデフォルトの候補数"
 
-#: src/lib/fcitx/globalconfig.cpp:227
+#: src/lib/fcitx/globalconfig.cpp:231
 msgid "Override XKB Option"
 msgstr "XKB オプションの上書き"
 
-#: src/lib/fcitx/globalconfig.cpp:231
+#: src/lib/fcitx/globalconfig.cpp:235
 msgid ""
 "Override the XKB option from display server. It will not affect the XKB "
 "option send to display, but just the XKB options for custom XKB layout. This "
@@ -869,23 +873,23 @@ msgstr ""
 "ンにのみ影響します。これは Wayland コンポジターから現在の XKB オプションを取"
 "得する方法がない場合の回避策です。"
 
-#: src/lib/fcitx/globalconfig.cpp:237
+#: src/lib/fcitx/globalconfig.cpp:241
 msgid "Custom XKB Option"
 msgstr "カスタム XKB オプション"
 
-#: src/lib/fcitx/globalconfig.cpp:247
+#: src/lib/fcitx/globalconfig.cpp:251
 msgid "Allow input method in the password field"
 msgstr "パスワード欄に入力メソッドを許可する"
 
-#: src/lib/fcitx/globalconfig.cpp:250
+#: src/lib/fcitx/globalconfig.cpp:254
 msgid "Show preedit text when typing password"
 msgstr "パスワード入力時にプリエディットテキストを表示する"
 
-#: src/lib/fcitx/globalconfig.cpp:254
+#: src/lib/fcitx/globalconfig.cpp:258
 msgid "Interval of saving user data in minutes"
 msgstr "ユーザーデータを保存する間隔（分）"
 
-#: src/lib/fcitx/globalconfig.cpp:258
+#: src/lib/fcitx/globalconfig.cpp:262
 msgid ""
 "If value is 0, the user data may only be saved when fcitx quits (e.g. "
 "logout)."
@@ -893,11 +897,11 @@ msgstr ""
 "値が 0 の場合、ユーザー データは fcitx が終了するとき（ログアウトなど）にのみ"
 "保存されます。"
 
-#: src/lib/fcitx/globalconfig.cpp:262
+#: src/lib/fcitx/globalconfig.cpp:266
 msgid "Hotkey"
 msgstr "ホットキー"
 
-#: src/lib/fcitx/globalconfig.cpp:264
+#: src/lib/fcitx/globalconfig.cpp:268
 msgid "Behavior"
 msgstr "動作"
 
@@ -2241,26 +2245,26 @@ msgstr ""
 "詳細については、https://fcitx-im.org/wiki/Using_Fcitx_5_on_Wayland を参照して"
 "ください。"
 
-#: src/modules/imselector/imselector.h:32
+#: src/modules/imselector/imselector.h:33
 #: src/modules/quickphrase/quickphrase.h:38 src/modules/unicode/unicode.h:28
 #: src/modules/clipboard/clipboard.h:50
 msgid "Trigger Key"
 msgstr "トリガーキー"
 
-#: src/modules/imselector/imselector.h:38
+#: src/modules/imselector/imselector.h:39
 msgid "Trigger Key for only current input context"
 msgstr "現在の入力コンテキストのみのトリガーキー"
 
-#: src/modules/imselector/imselector.h:44
+#: src/modules/imselector/imselector.h:45
 msgid "Hotkey for switching to the N-th input method"
 msgstr "N番目の入力メソッドに切り替えるホットキー"
 
-#: src/modules/imselector/imselector.h:49
-#: src/modules/imselector/imselector.h:59
+#: src/modules/imselector/imselector.h:50
+#: src/modules/imselector/imselector.h:60
 msgid "The n-th hotkey in the list selects the n-th input method."
 msgstr "N番目のホットキーでN番目の入力メソッドに切り替える。"
 
-#: src/modules/imselector/imselector.h:53
+#: src/modules/imselector/imselector.h:54
 msgid ""
 "Hotkey for switching to the N-th input method for only current input context"
 msgstr "現在の入力コンテキストのみをN番目の入力メソッドに切り替えるホットキー"
@@ -2313,46 +2317,46 @@ msgstr "Enchant"
 msgid "Backends"
 msgstr "バックエンド"
 
-#: src/modules/unicode/charselectdata.cpp:201
+#: src/modules/unicode/charselectdata.cpp:222
 #, c++-format
 msgid "CJK UNIFIED IDEOGRAPH-{0:X}"
 msgstr "CJK UNIFIED IDEOGRAPH-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:217
+#: src/modules/unicode/charselectdata.cpp:238
 #, c++-format
 msgid "HANGUL SYLLABLE {0}{1}{2}"
 msgstr "HANGUL SYLLABLE {0}{1}{2}"
 
-#: src/modules/unicode/charselectdata.cpp:220
+#: src/modules/unicode/charselectdata.cpp:241
 msgid "<Non Private Use High Surrogate>"
 msgstr "<Non Private Use High Surrogate>"
 
-#: src/modules/unicode/charselectdata.cpp:222
+#: src/modules/unicode/charselectdata.cpp:243
 msgid "<Private Use High Surrogate>"
 msgstr "<Private Use High Surrogate>"
 
-#: src/modules/unicode/charselectdata.cpp:224
+#: src/modules/unicode/charselectdata.cpp:245
 msgid "<Low Surrogate>"
 msgstr "<Low Surrogate>"
 
-#: src/modules/unicode/charselectdata.cpp:226
+#: src/modules/unicode/charselectdata.cpp:247
 msgid "<Private Use>"
 msgstr "<Private Use>"
 
-#: src/modules/unicode/charselectdata.cpp:229
+#: src/modules/unicode/charselectdata.cpp:250
 #, c++-format
 msgid "TANGUT IDEOGRAPH-{0:X}"
 msgstr "TANGUT IDEOGRAPH-{0:X}"
 
-#: src/modules/unicode/charselectdata.cpp:232
+#: src/modules/unicode/charselectdata.cpp:252
 msgid "<Plane 15 Private Use>"
 msgstr "<Plane 15 Private Use>"
 
-#: src/modules/unicode/charselectdata.cpp:234
+#: src/modules/unicode/charselectdata.cpp:254
 msgid "<Plane 16 Private Use>"
 msgstr "<Plane 16 Private Use>"
 
-#: src/modules/unicode/charselectdata.cpp:264
+#: src/modules/unicode/charselectdata.cpp:274
 msgid "<not assigned>"
 msgstr "<not assigned>"
 

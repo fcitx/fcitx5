@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-30 20:26+0000\n"
+"POT-Creation-Date: 2026-12-31 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
 "Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
@@ -154,12 +154,12 @@ msgstr "Komplettering är tillfälligt aktiverad."
 msgid "Completion is enabled."
 msgstr "Komplettering är aktiverad."
 
-#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:509
-#: src/lib/fcitx/instance.cpp:742 src/lib/fcitx/instance.cpp:921
+#: src/im/keyboard/keyboard.cpp:725 src/lib/fcitx/instance.cpp:602
+#: src/lib/fcitx/instance.cpp:842 src/lib/fcitx/instance.cpp:1021
 #: src/modules/notificationitem/notificationitem.cpp:115
 #: src/modules/notificationitem/notificationitem.cpp:128
 #: src/modules/notificationitem/notificationitem.cpp:286
-#: src/modules/xcb/xcbconnection.cpp:563 data/org.fcitx.Fcitx5.desktop.in.in:3
+#: src/modules/xcb/xcbconnection.cpp:566 data/org.fcitx.Fcitx5.desktop.in.in:3
 #: data/fcitx5-wayland-launcher.desktop.in.in:3
 #: data/org.fcitx.Fcitx5.metainfo.xml.in:7
 msgid "Input Method"
@@ -617,63 +617,63 @@ msgstr "Det här alternativet kräver stöd från Wayland-kompositorn."
 msgid "KDE Plasma (Experimental)"
 msgstr "KDE Plasma (experimentellt)"
 
-#: src/ui/kimpanel/kimpanel.cpp:438
+#: src/ui/kimpanel/kimpanel.cpp:448
 msgid "Not available"
 msgstr "Inte tillgänglig"
 
-#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:416
+#: src/lib/fcitx/inputmethodmanager.cpp:156 src/lib/fcitx/instance.cpp:466
 #: src/ui/classic/themes/default/theme.conf.in:2
 msgid "Default"
 msgstr "Standard"
 
-#: src/lib/fcitx/instance.cpp:418
-#, c++-format
-msgid "Group {}"
-msgstr "Grupp {}"
+#: src/lib/fcitx/instance.cpp:207
+msgid "(Not available)"
+msgstr "(inte tillgänglig)"
 
-#: src/lib/fcitx/instance.cpp:464
-#, c++-format
-msgid "{0} ({1})"
-msgstr "{0} ({1})"
-
-#: src/lib/fcitx/instance.cpp:467
+#: src/lib/fcitx/instance.cpp:210
 #, c++-format
 msgid "{0} (Not available)"
 msgstr "{0} (inte tillgänglig)"
 
-#: src/lib/fcitx/instance.cpp:469
-msgid "(Not available)"
-msgstr "(inte tillgänglig)"
+#: src/lib/fcitx/instance.cpp:220
+#, c++-format
+msgid "{0} ({1})"
+msgstr "{0} ({1})"
 
-#: src/lib/fcitx/instance.cpp:473
+#: src/lib/fcitx/instance.cpp:468
+#, c++-format
+msgid "Group {}"
+msgstr "Grupp {}"
+
+#: src/lib/fcitx/instance.cpp:504
 #, c++-format
 msgid "Group {0}: {1}"
 msgstr "Grupp {0}: {1}"
 
-#: src/lib/fcitx/instance.cpp:510 src/lib/fcitx/instance.cpp:743
-#: src/modules/xcb/xcbconnection.cpp:564
+#: src/lib/fcitx/instance.cpp:603 src/lib/fcitx/instance.cpp:843
+#: src/modules/xcb/xcbconnection.cpp:567
 msgid "Switch group"
 msgstr "Byt grupp"
 
-#: src/lib/fcitx/instance.cpp:511 src/modules/xcb/xcbconnection.cpp:565
+#: src/lib/fcitx/instance.cpp:604 src/modules/xcb/xcbconnection.cpp:568
 #, c++-format
 msgid "Switch group to {0}"
 msgstr "Byt grupp till {0}"
 
-#: src/lib/fcitx/instance.cpp:744
+#: src/lib/fcitx/instance.cpp:844
 #, c++-format
 msgid "Switched group to {0}"
 msgstr "Bytte grupp till {0}"
 
-#: src/lib/fcitx/instance.cpp:921
+#: src/lib/fcitx/instance.cpp:1021
 msgid "Preedit"
 msgstr "Förredigering"
 
-#: src/lib/fcitx/instance.cpp:922
+#: src/lib/fcitx/instance.cpp:1022
 msgid "Preedit enabled"
 msgstr "Förredigering aktiverad"
 
-#: src/lib/fcitx/instance.cpp:923
+#: src/lib/fcitx/instance.cpp:1023
 msgid "Preedit disabled"
 msgstr "Förredigering inaktiverad"
 
@@ -847,15 +847,19 @@ msgstr "Visa kompakt information om inmatningsmetoden"
 msgid "Show first input method information"
 msgstr "Visa information om den första inmatningsmetoden"
 
-#: src/lib/fcitx/globalconfig.cpp:220
+#: src/lib/fcitx/globalconfig.cpp:221
+msgid "Show input method list when switching input method"
+msgstr ""
+
+#: src/lib/fcitx/globalconfig.cpp:224
 msgid "Default Candidates per page"
 msgstr "Standardantal kandidater per sida"
 
-#: src/lib/fcitx/globalconfig.cpp:227
+#: src/lib/fcitx/globalconfig.cpp:231
 msgid "Override XKB Option"
 msgstr "Åsidosätt XKB-alternativ"
 
-#: src/lib/fcitx/globalconfig.cpp:231
+#: src/lib/fcitx/globalconfig.cpp:235
 msgid ""
 "Override the XKB option from display server. It will not affect the XKB "
 "option send to display, but just the XKB options for custom XKB layout. This "
@@ -867,23 +871,23 @@ msgstr ""
 "den anpassade XKB-layouten. Detta är en reservlösning när det inte går att "
 "hämta aktuellt XKB-alternativ från Wayland-kompositorn."
 
-#: src/lib/fcitx/globalconfig.cpp:237
+#: src/lib/fcitx/globalconfig.cpp:241
 msgid "Custom XKB Option"
 msgstr "Anpassat XKB-alternativ"
 
-#: src/lib/fcitx/globalconfig.cpp:247
+#: src/lib/fcitx/globalconfig.cpp:251
 msgid "Allow input method in the password field"
 msgstr "Tillåt inmatningsmetod i lösenordsfältet"
 
-#: src/lib/fcitx/globalconfig.cpp:250
+#: src/lib/fcitx/globalconfig.cpp:254
 msgid "Show preedit text when typing password"
 msgstr "Visa förredigeringstext när lösenord skrivs"
 
-#: src/lib/fcitx/globalconfig.cpp:254
+#: src/lib/fcitx/globalconfig.cpp:258
 msgid "Interval of saving user data in minutes"
 msgstr "Intervall för att spara användardata i minuter"
 
-#: src/lib/fcitx/globalconfig.cpp:258
+#: src/lib/fcitx/globalconfig.cpp:262
 msgid ""
 "If value is 0, the user data may only be saved when fcitx quits (e.g. "
 "logout)."
@@ -891,11 +895,11 @@ msgstr ""
 "Om värdet är 0 kan användardata bara sparas när Fcitx avslutas, exempelvis "
 "vid utloggning."
 
-#: src/lib/fcitx/globalconfig.cpp:262
+#: src/lib/fcitx/globalconfig.cpp:266
 msgid "Hotkey"
 msgstr "Snabbtangent"
 
-#: src/lib/fcitx/globalconfig.cpp:264
+#: src/lib/fcitx/globalconfig.cpp:268
 msgid "Behavior"
 msgstr "Beteende"
 
