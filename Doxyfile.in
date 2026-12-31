@@ -1,4 +1,21 @@
 OUTPUT_DIRECTORY       = @CMAKE_CURRENT_BINARY_DIR@/doc/
 PROJECT_NUMBER         = @FCITX_VERSION@
 
-@FCITX_DOXYGEN_CONFIGURATION@
+INPUT                  = README.md src/lib
+USE_MDFILE_AS_MAINPAGE = README.md
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = Fcitx
+OUTPUT_LANGUAGE        = English
+SOURCE_BROWSER         = YES
+FILE_PATTERNS          =
+GENERATE_LATEX         = NO
+QT_AUTOBRIEF           = YES
+RECURSIVE              = YES
+STRIP_CODE_COMMENTS    = NO
+EXCLUDE_PATTERNS       = "*/src/lib/fcitx-wayland/*" "*/*_p.h"
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+HAVE_DOT               = @DOXYGEN_DOT_FOUND@
+
+STRIP_FROM_PATH        = src/lib .
+STRIP_FROM_INC_PATH    = src/lib

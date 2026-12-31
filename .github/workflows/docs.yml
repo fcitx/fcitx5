@@ -1,0 +1,56 @@
+name: Deploy docs to GitHub Pages
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build docs
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Doxygen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+      - name: Generate docs
+        run: |
+          VERSION=$(sed -n 's/^project(fcitx VERSION \([^ )]*\)).*/\1/p' CMakeLists.txt)
+          mkdir -p _site/doc
+          sed \
+            -e "s|@CMAKE_CURRENT_BINARY_DIR@|_site|g" \
+            -e "s|@FCITX_VERSION@|${VERSION}|g" \
+            -e "s|@DOXYGEN_DOT_FOUND@|YES|g" \
+            Doxyfile.in | doxygen -
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site/doc/html
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
