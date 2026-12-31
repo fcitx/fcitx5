@@ -40,7 +40,7 @@ struct InputState : public InputContextProperty {
     bool needCopy() const override { return true; }
     void copyTo(InputContextProperty *other) override;
     void reset();
-    void showInputPanelOverlay(InputPanelOverlay overlay);
+    void showInputPanelOverlay(std::unique_ptr<InputPanelOverlay> overlay);
     void hideInputMethodInfo();
 
 #ifdef ENABLE_KEYBOARD

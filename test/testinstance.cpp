@@ -549,8 +549,8 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         // 7. Third-party overlay must not be clobbered when user types a key.
         auto customList = std::make_unique<DisplayOnlyCandidateList>();
         customList->setContent(std::vector<std::string>{"Custom"});
-        InputPanelOverlay thirdPartyOverlay;
-        thirdPartyOverlay.setMessage(Text("CustomTitle"))
+        auto thirdPartyOverlay = std::make_unique<InputPanelOverlay>();
+        thirdPartyOverlay->setMessage(Text("CustomTitle"))
             .setCandidateList(std::move(customList));
         ic->inputPanel().setOverlay(std::move(thirdPartyOverlay));
         testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"), false);
@@ -572,8 +572,8 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         customCandidates->setContent(
             std::vector<std::string>{"Item 1", "Item 2"});
         customCandidates->setCursorIndex(1);
-        InputPanelOverlay customOverlay;
-        customOverlay.setMessage(Text("Custom Header"))
+        auto customOverlay = std::make_unique<InputPanelOverlay>();
+        customOverlay->setMessage(Text("Custom Header"))
             .setCandidateList(std::move(customCandidates));
         instance.showInputPanelOverlay(ic, std::move(customOverlay));
         FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
@@ -589,8 +589,11 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
         FCITX_ASSERT(ic->inputPanel().overlayMessage().empty());
         FCITX_ASSERT(!ic->inputPanel().overlay());
 
-        // 9. A synchronous InputContextUpdateUI watcher replacing the overlay
-        // must not be treated as timer-owned on cleanup.
+        // 9. Synchronous InputContextUpdateUI watchers:
+        // (a) Replacing overlay directly during showInputPanelOverlay must not
+        //     be treated as timer-owned on cleanup.
+        // (b) Installing a new timed overlay via showInputPanelOverlay during
+        //     cleanup must preserve ownership so it can still be dismissed.
         {
             std::shared_ptr<const InputPanelOverlay> replacementPtr;
             auto watcher = instance.watchEvent(
@@ -606,8 +609,9 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
                             std::make_unique<DisplayOnlyCandidateList>();
                         replacement->setContent(
                             std::vector<std::string>{"Replaced"});
-                        InputPanelOverlay replacementOverlay;
-                        replacementOverlay.setCandidateList(
+                        auto replacementOverlay =
+                            std::make_unique<InputPanelOverlay>();
+                        replacementOverlay->setCandidateList(
                             std::move(replacement));
                         ic->inputPanel().setOverlay(
                             std::move(replacementOverlay));
@@ -617,8 +621,8 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
             auto initialCandidates =
                 std::make_unique<DisplayOnlyCandidateList>();
             initialCandidates->setContent(std::vector<std::string>{"Initial"});
-            InputPanelOverlay initialOverlay;
-            initialOverlay.setCandidateList(std::move(initialCandidates));
+            auto initialOverlay = std::make_unique<InputPanelOverlay>();
+            initialOverlay->setCandidateList(std::move(initialCandidates));
             instance.showInputPanelOverlay(ic, std::move(initialOverlay));
             FCITX_ASSERT(replacementPtr);
             FCITX_ASSERT(ic->inputPanel().overlay() == replacementPtr);
@@ -626,6 +630,42 @@ void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
                                                             false);
             FCITX_ASSERT(ic->inputPanel().overlay() == replacementPtr);
             ic->inputPanel().reset();
+        }
+        {
+            auto initialOverlay = std::make_unique<InputPanelOverlay>();
+            initialOverlay->setMessage(Text("First"));
+            instance.showInputPanelOverlay(ic, std::move(initialOverlay));
+            FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
+                         "First");
+
+            bool reinstalled = false;
+            auto watcher = instance.watchEvent(
+                EventType::InputContextUpdateUI, EventWatcherPhase::Default,
+                [&instance, ic, &reinstalled](Event &event) {
+                    auto &uiEvent =
+                        static_cast<InputContextUpdateUIEvent &>(event);
+                    if (uiEvent.inputContext() == ic &&
+                        uiEvent.component() ==
+                            UserInterfaceComponent::InputPanel &&
+                        !reinstalled && !ic->inputPanel().overlay()) {
+                        reinstalled = true;
+                        auto nextOverlay =
+                            std::make_unique<InputPanelOverlay>();
+                        nextOverlay->setMessage(Text("Second"));
+                        instance.showInputPanelOverlay(ic,
+                                                       std::move(nextOverlay));
+                    }
+                });
+
+            testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("a"),
+                                                            false);
+            FCITX_ASSERT(reinstalled);
+            FCITX_ASSERT(ic->inputPanel().overlayMessage().toString() ==
+                         "Second");
+
+            testfrontend->call<ITestFrontend::sendKeyEvent>(uuid, Key("b"),
+                                                            false);
+            FCITX_ASSERT(!ic->inputPanel().overlay());
         }
 
         // 10. Inactive on-demand engines stay unloaded and format from entry

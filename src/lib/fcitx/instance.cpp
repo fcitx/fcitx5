@@ -503,9 +503,10 @@ void InstancePrivate::showInputMethodInformation(InputContext *ic) {
         imManager.groupCount() > 1) {
         display = _("Group {0}: {1}", imManager.currentGroup().name(), display);
     }
-    InputPanelOverlay overlay;
+    std::unique_ptr<InputPanelOverlay> overlay;
     if (!display.empty()) {
-        overlay.setMessage(Text(std::move(display)));
+        overlay = std::make_unique<InputPanelOverlay>();
+        overlay->setMessage(Text(std::move(display)));
     }
     inputState->showInputPanelOverlay(std::move(overlay));
 }
@@ -562,8 +563,8 @@ void InstancePrivate::showInputMethodListInformation(
         candidateList->setGlobalCursorIndex(currentIndex);
     }
 
-    InputPanelOverlay overlay;
-    overlay.setCandidateList(std::move(candidateList));
+    auto overlay = std::make_unique<InputPanelOverlay>();
+    overlay->setCandidateList(std::move(candidateList));
     inputState->showInputPanelOverlay(std::move(overlay));
 }
 
@@ -636,11 +637,11 @@ InputState::InputState(InstancePrivate *d, InputContext *ic)
 #endif
 }
 
-void InputState::showInputPanelOverlay(InputPanelOverlay overlay) {
+void InputState::showInputPanelOverlay(
+    std::unique_ptr<InputPanelOverlay> overlay) {
     auto &panel = ic_->inputPanel();
     panel.setOverlay(std::move(overlay));
     lastOverlay_ = panel.overlay();
-    ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     if (!lastOverlay_.expired()) {
         imInfoTimer_ = d_ptr->eventLoop_.addTimeEvent(
             CLOCK_MONOTONIC, now(CLOCK_MONOTONIC) + 1000000, 0,
@@ -651,6 +652,7 @@ void InputState::showInputPanelOverlay(InputPanelOverlay overlay) {
     } else {
         imInfoTimer_.reset();
     }
+    ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
 }
 
 #ifdef ENABLE_KEYBOARD
@@ -737,12 +739,13 @@ void InputState::hideInputMethodInfo() {
         return;
     }
     imInfoTimer_.reset();
+    auto last = lastOverlay_.lock();
+    lastOverlay_.reset();
     auto &panel = ic_->inputPanel();
-    if (auto last = lastOverlay_.lock(); last && panel.overlay() == last) {
-        panel.setOverlay(InputPanelOverlay());
+    if (last && panel.overlay() == last) {
+        panel.setOverlay(nullptr);
         ic_->updateUserInterface(UserInterfaceComponent::InputPanel);
     }
-    lastOverlay_.reset();
 }
 
 #ifdef ENABLE_KEYBOARD
@@ -2725,15 +2728,16 @@ void Instance::showInputMethodInformation(InputContext *ic) {
 
 void Instance::showCustomInputMethodInformation(InputContext *ic,
                                                 const std::string &message) {
-    InputPanelOverlay overlay;
+    std::unique_ptr<InputPanelOverlay> overlay;
     if (!message.empty()) {
-        overlay.setMessage(Text(message));
+        overlay = std::make_unique<InputPanelOverlay>();
+        overlay->setMessage(Text(message));
     }
     showInputPanelOverlay(ic, std::move(overlay));
 }
 
-void Instance::showInputPanelOverlay(InputContext *ic,
-                                     InputPanelOverlay overlay) {
+void Instance::showInputPanelOverlay(
+    InputContext *ic, std::unique_ptr<InputPanelOverlay> overlay) {
     FCITX_DEBUG() << "Show input panel overlay";
     FCITX_D();
     auto *inputState = ic->propertyFor(&d->inputStateFactory_);

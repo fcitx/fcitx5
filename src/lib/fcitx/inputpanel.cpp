@@ -136,10 +136,10 @@ const Text &InputPanel::overlayMessage() const {
 
 void InputPanel::setOverlayMessage(Text text) {
     if (text.empty()) {
-        setOverlay(InputPanelOverlay());
+        setOverlay(nullptr);
     } else {
-        InputPanelOverlay overlay;
-        overlay.setMessage(std::move(text));
+        auto overlay = std::make_unique<InputPanelOverlay>();
+        overlay->setMessage(std::move(text));
         setOverlay(std::move(overlay));
     }
 }
@@ -149,12 +149,12 @@ std::shared_ptr<const InputPanelOverlay> InputPanel::overlay() const {
     return d->overlay_;
 }
 
-void InputPanel::setOverlay(InputPanelOverlay overlay) {
+void InputPanel::setOverlay(std::unique_ptr<InputPanelOverlay> overlay) {
     FCITX_D();
-    if (overlay.empty()) {
+    if (!overlay || overlay->empty()) {
         d->overlay_.reset();
     } else {
-        d->overlay_ = std::make_shared<InputPanelOverlay>(std::move(overlay));
+        d->overlay_ = std::move(overlay);
     }
 }
 
