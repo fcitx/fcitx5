@@ -6,6 +6,8 @@
  */
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,10 +23,13 @@
 #include "fcitx-utils/macros.h"
 #include "fcitx-utils/misc.h"
 #include "fcitx-utils/testing.h"
+#include "fcitx/addonfactory.h"
+#include "fcitx/addonloader.h"
 #include "fcitx/addonmanager.h"
 #include "fcitx/candidatelist.h"
 #include "fcitx/event.h"
 #include "fcitx/inputcontextmanager.h"
+#include "fcitx/inputmethodengine.h"
 #include "fcitx/inputmethodgroup.h"
 #include "fcitx/inputmethodmanager.h"
 #include "fcitx/inputpanel.h"
@@ -39,6 +44,68 @@
 using namespace fcitx;
 
 namespace {
+
+class LazyIMEngine : public InputMethodEngineV2 {
+public:
+    void keyEvent(const InputMethodEntry &, KeyEvent &) override {}
+
+    std::string subMode(const InputMethodEntry &, InputContext &) override {
+        return "Sub";
+    }
+
+    std::string subModeLabelImpl(const InputMethodEntry &,
+                                 InputContext &) override {
+        return "LZSub";
+    }
+};
+
+class LazyIMFactory : public AddonFactory {
+public:
+    explicit LazyIMFactory(bool &loaded) : loaded_(loaded) {}
+
+    AddonInstance *create(AddonManager *) override {
+        loaded_ = true;
+        return new LazyIMEngine();
+    }
+
+private:
+    bool &loaded_;
+};
+
+std::filesystem::path setupLazyTestIMDataDir() {
+    auto dataDir =
+        std::filesystem::path(FCITX5_BINARY_DIR) / "test" / "testinstance_data";
+    std::filesystem::create_directories(dataDir / "addon");
+    std::filesystem::create_directories(dataDir / "inputmethod");
+    auto writeFile = [](const std::filesystem::path &path,
+                        const char *content) {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        FCITX_ASSERT(out.is_open());
+        out << content;
+        FCITX_ASSERT(out.good());
+    };
+    writeFile(dataDir / "addon" / "lazyim.conf", "[Addon]\n"
+                                                 "Name=lazyim\n"
+                                                 "Type=StaticLibrary\n"
+                                                 "Library=lazyim\n"
+                                                 "Category=InputMethod\n"
+                                                 "OnDemand=True\n");
+    writeFile(dataDir / "inputmethod" / "lazyim.conf", "[InputMethod]\n"
+                                                       "Name=Lazy IM\n"
+                                                       "Label=LZ\n"
+                                                       "Addon=lazyim\n");
+    writeFile(dataDir / "addon" / "brokenim.conf", "[Addon]\n"
+                                                   "Name=brokenim\n"
+                                                   "Type=StaticLibrary\n"
+                                                   "Library=brokenim\n"
+                                                   "Category=InputMethod\n"
+                                                   "OnDemand=True\n");
+    writeFile(dataDir / "inputmethod" / "brokenim.conf", "[InputMethod]\n"
+                                                         "Name=Broken IM\n"
+                                                         "Label=BK\n"
+                                                         "Addon=brokenim\n");
+    return dataDir;
+}
 
 void testCheckUpdate(Instance &instance) {
     instance.eventDispatcher().schedule([&instance]() {
@@ -288,8 +355,8 @@ void testCustomXkbModifierReleaseWithoutGlobalState(Instance &instance) {
 }
 #endif
 
-void testInputMethodListOverlay(Instance &instance) {
-    instance.eventDispatcher().schedule([&instance]() {
+void testInputMethodListOverlay(Instance &instance, const bool &lazyLoaded) {
+    instance.eventDispatcher().schedule([&instance, &lazyLoaded]() {
         RawConfig savedConfig;
         instance.globalConfig().save(savedConfig);
 
@@ -553,6 +620,83 @@ void testInputMethodListOverlay(Instance &instance) {
             ic->inputPanel().reset();
         }
 
+        // 10. Inactive on-demand engines stay unloaded and format from entry
+        // metadata; already-loaded inactive engines still format subMode;
+        // unavailable current engine reports "(Not available)".
+        {
+            FCITX_ASSERT(!lazyLoaded);
+            FCITX_ASSERT(!instance.addonManager().lookupAddon("lazyim"));
+            FCITX_ASSERT(!instance.addonManager().lookupAddon("brokenim"));
+
+            auto group = imManager.currentGroup();
+            group.inputMethodList().clear();
+            group.inputMethodList().emplace_back("testim-label1");
+            group.inputMethodList().emplace_back("testim-label2");
+            group.inputMethodList().emplace_back("lazyim");
+            group.inputMethodList().emplace_back("brokenim");
+            group.setDefaultInputMethod("testim-label2");
+            imManager.setGroup(std::move(group));
+
+            loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
+                       /*showList=*/true);
+            instance.setCurrentInputMethod(ic, "testim-label1", false);
+            instance.setCurrentInputMethod(ic, "testim-label2", false);
+            FCITX_ASSERT(!lazyLoaded);
+            FCITX_ASSERT(!instance.addonManager().lookupAddon("lazyim"));
+            FCITX_ASSERT(!instance.addonManager().lookupAddon("brokenim"));
+            list = ic->inputPanel().overlayCandidateList();
+            FCITX_ASSERT(list);
+            FCITX_ASSERT(list->size() == 4);
+            FCITX_ASSERT(list->cursorIndex() == 1);
+            FCITX_ASSERT(list->candidate(0).text().toString() == "L1");
+            FCITX_ASSERT(list->candidate(1).text().toString() == "L2");
+            FCITX_ASSERT(list->candidate(2).text().toString() == "LZ");
+            FCITX_ASSERT(list->candidate(3).text().toString() == "BK");
+
+            loadConfig(/*compact=*/false, /*skipFirst=*/false,
+                       /*showInfo=*/true, /*showList=*/true);
+            instance.setCurrentInputMethod(ic, "testim-label1", false);
+            FCITX_ASSERT(!lazyLoaded);
+            FCITX_ASSERT(!instance.addonManager().lookupAddon("lazyim"));
+            list = ic->inputPanel().overlayCandidateList();
+            FCITX_ASSERT(list);
+            FCITX_ASSERT(list->size() == 4);
+            FCITX_ASSERT(list->cursorIndex() == 0);
+            FCITX_ASSERT(list->candidate(2).text().toString() == "Lazy IM");
+            FCITX_ASSERT(list->candidate(3).text().toString() == "Broken IM");
+
+            // Activating lazyim loads it and exposes subMode/subModeLabel even
+            // when later inactive.
+            instance.setCurrentInputMethod(ic, "lazyim", false);
+            FCITX_ASSERT(lazyLoaded);
+            FCITX_ASSERT(instance.addonManager().lookupAddon("lazyim"));
+            list = ic->inputPanel().overlayCandidateList();
+            FCITX_ASSERT(list);
+            FCITX_ASSERT(list->cursorIndex() == 2);
+            FCITX_ASSERT(list->candidate(2).text().toString() ==
+                         "Lazy IM (Sub)");
+            FCITX_ASSERT(list->candidate(3).text().toString() == "Broken IM");
+
+            loadConfig(/*compact=*/true, /*skipFirst=*/false, /*showInfo=*/true,
+                       /*showList=*/true);
+            instance.setCurrentInputMethod(ic, "testim-label2", false);
+            list = ic->inputPanel().overlayCandidateList();
+            FCITX_ASSERT(list);
+            FCITX_ASSERT(list->cursorIndex() == 1);
+            FCITX_ASSERT(list->candidate(2).text().toString() == "LZSub");
+            FCITX_ASSERT(list->candidate(3).text().toString() == "BK");
+
+            // Switching to an unavailable current engine keeps the warning.
+            instance.setCurrentInputMethod(ic, "brokenim", false);
+            FCITX_ASSERT(!instance.addonManager().lookupAddon("brokenim"));
+            list = ic->inputPanel().overlayCandidateList();
+            FCITX_ASSERT(list);
+            FCITX_ASSERT(list->cursorIndex() == 3);
+            FCITX_ASSERT(list->candidate(2).text().toString() == "LZSub");
+            FCITX_ASSERT(list->candidate(3).text().toString() ==
+                         "Broken IM (Not available)");
+        }
+
         testfrontend->call<ITestFrontend::destroyInputContext>(uuid);
         instance.globalConfig().load(savedConfig);
     });
@@ -561,15 +705,21 @@ void testInputMethodListOverlay(Instance &instance) {
 } // namespace
 
 int main() {
-    setupTestingEnvironmentPath(FCITX5_BINARY_DIR, {"bin"}, {"test"});
+    auto lazyDataDir = setupLazyTestIMDataDir();
+    setupTestingEnvironmentPath(FCITX5_BINARY_DIR, {"bin"},
+                                {"test", lazyDataDir});
+
+    bool lazyLoaded = false;
+    LazyIMFactory lazyFactory(lazyLoaded);
+    StaticAddonRegistry staticRegistry = {{"lazyim", &lazyFactory}};
 
     char arg0[] = "testinstance";
     char arg1[] = "--disable=all";
-    char arg2[] = "--enable=testim,testfrontend";
+    char arg2[] = "--enable=testim,testfrontend,lazyim,brokenim";
     char arg3[] = "--option=name1=opt1a:opt1b,name2=opt2a:opt2b";
     char *argv[] = {arg0, arg1, arg2, arg3};
     Instance instance(FCITX_ARRAY_SIZE(argv), argv);
-    instance.addonManager().registerDefaultLoader(nullptr);
+    instance.addonManager().registerDefaultLoader(&staticRegistry);
     FCITX_ASSERT(instance.addonManager().addonOptions("name1") ==
                  std::vector<std::string>{"opt1a", "opt1b"});
     FCITX_ASSERT(instance.addonManager().addonOptions("name2") ==
@@ -584,7 +734,7 @@ int main() {
 #ifdef ENABLE_KEYBOARD
     testCustomXkbModifierReleaseWithoutGlobalState(instance);
 #endif
-    testInputMethodListOverlay(instance);
+    testInputMethodListOverlay(instance, lazyLoaded);
     instance.eventDispatcher().schedule([&instance]() { instance.exit(); });
     instance.exec();
     return 0;
