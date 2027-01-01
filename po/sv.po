@@ -3,15 +3,15 @@
 # This file is distributed under the same license as the fcitx5 package.
 #
 # Translators:
-# Daniel Nylander <po@danielnylander.se>, 2026
+# Daniel Nylander <po@danielnylander.se>, 2027
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-31 20:24+0000\n"
+"POT-Creation-Date: 2027-01-01 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
-"Last-Translator: Daniel Nylander <po@danielnylander.se>, 2026\n"
+"Last-Translator: Daniel Nylander <po@danielnylander.se>, 2027\n"
 "Language-Team: Swedish (https://app.transifex.com/fcitx/teams/12005/sv/)\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -80,8 +80,8 @@ msgid ""
 "Show preedit when composing, and commit dead key if there is no matching "
 "sequence."
 msgstr ""
-"Visa förredigering vid sammansättning och mata in den döda tangenten om "
-"ingen sekvens matchar."
+"Visa förredigering vid sammansättning och mata in dödtangenten om ingen "
+"sekvens matchar."
 
 #: src/im/keyboard/keyboard.h:92 src/modules/spell/spell.conf.in.in:2
 msgid "Spell"
@@ -97,7 +97,7 @@ msgstr "Program där långt tryck är inaktiverat"
 
 #: src/im/keyboard/keyboard.h:104
 msgid "Long Press behavior"
-msgstr "Beteende för långt tryck"
+msgstr "Beteende vid långt tryck"
 
 #: src/im/keyboard/longpress.h:20
 msgid "Key"
@@ -247,7 +247,7 @@ msgstr "Menybakgrund"
 
 #: src/ui/classic/theme.h:104
 msgid "Menu Border"
-msgstr "Menykanter"
+msgstr "Menykant"
 
 #: src/ui/classic/theme.h:105
 msgid "Menu Selected Item Background"
@@ -395,7 +395,8 @@ msgstr "Oskärpemarginal"
 
 #: src/ui/classic/theme.h:203
 msgid "Use all horizontal space for highlight when it is vertical list"
-msgstr "Använd hela det horisontella utrymmet för markering i en lodrät lista"
+msgstr ""
+"Använd hela det horisontella utrymmet för markering när listan är lodrät"
 
 #: src/ui/classic/theme.h:207
 msgid "Page button vertical alignment"
@@ -471,7 +472,7 @@ msgstr "Metadata"
 
 #: src/ui/classic/theme.h:258
 msgid "Supported image scale"
-msgstr "Bildskalning som stöds"
+msgstr "Bildskalning med stöd"
 
 #: src/ui/classic/theme.h:261
 msgid "Input Panel"
@@ -611,7 +612,7 @@ msgstr "Aktivera fraktionell skalning i Wayland"
 
 #: src/ui/classic/classicui.h:210
 msgid "This option require support from wayland compositor."
-msgstr "Det här alternativet kräver stöd från Wayland-kompositorn."
+msgstr "Det här alternativet kräver stöd från Waylands kompositor."
 
 #: src/ui/classic/classicui.cpp:303
 msgid "KDE Plasma (Experimental)"
@@ -849,7 +850,7 @@ msgstr "Visa information om den första inmatningsmetoden"
 
 #: src/lib/fcitx/globalconfig.cpp:221
 msgid "Show input method list when switching input method"
-msgstr ""
+msgstr "Visa listan över inmatningsmetoder när du byter inmatningsmetod"
 
 #: src/lib/fcitx/globalconfig.cpp:224
 msgid "Default Candidates per page"
@@ -885,7 +886,7 @@ msgstr "Visa förredigeringstext när lösenord skrivs"
 
 #: src/lib/fcitx/globalconfig.cpp:258
 msgid "Interval of saving user data in minutes"
-msgstr "Intervall för att spara användardata i minuter"
+msgstr "Intervall för att spara användardata, i minuter"
 
 #: src/lib/fcitx/globalconfig.cpp:262
 msgid ""
@@ -1261,27 +1262,27 @@ msgstr "Spela upp media"
 #: src/lib/fcitx-utils/key.cpp:110
 msgctxt "Key name"
 msgid "Media Stop"
-msgstr "Stoppa media"
+msgstr "Stoppa uppspelning"
 
 #: src/lib/fcitx-utils/key.cpp:111
 msgctxt "Key name"
 msgid "Media Previous"
-msgstr "Föregående media"
+msgstr "Föregående spår"
 
 #: src/lib/fcitx-utils/key.cpp:112
 msgctxt "Key name"
 msgid "Media Next"
-msgstr "Nästa media"
+msgstr "Nästa spår"
 
 #: src/lib/fcitx-utils/key.cpp:113
 msgctxt "Key name"
 msgid "Media Record"
-msgstr "Spela in media"
+msgstr "Spela in"
 
 #: src/lib/fcitx-utils/key.cpp:114
 msgctxt "Key name"
 msgid "Media Pause"
-msgstr "Pausa media"
+msgstr "Pausa uppspelning"
 
 #: src/lib/fcitx-utils/key.cpp:115
 msgctxt "Key name"
@@ -1491,7 +1492,7 @@ msgstr "Gemenskap"
 #: src/lib/fcitx-utils/key.cpp:158
 msgctxt "Key name"
 msgid "Media Rewind"
-msgstr "Spola tillbaka media"
+msgstr "Spola tillbaka"
 
 #: src/lib/fcitx-utils/key.cpp:159
 msgctxt "Key name"
@@ -1501,12 +1502,12 @@ msgstr "Bakåt/framåt"
 #: src/lib/fcitx-utils/key.cpp:160
 msgctxt "Key name"
 msgid "Application Left"
-msgstr "Program vänster"
+msgstr "Program åt vänster"
 
 #: src/lib/fcitx-utils/key.cpp:161
 msgctxt "Key name"
 msgid "Application Right"
-msgstr "Program höger"
+msgstr "Program åt höger"
 
 #: src/lib/fcitx-utils/key.cpp:162
 msgctxt "Key name"
@@ -1741,7 +1742,7 @@ msgstr "Borta"
 #: src/lib/fcitx-utils/key.cpp:208
 msgctxt "Key name"
 msgid "Messenger"
-msgstr "Meddelanden"
+msgstr "Meddelandeprogram"
 
 #: src/lib/fcitx-utils/key.cpp:209
 msgctxt "Key name"
@@ -1781,7 +1782,7 @@ msgstr "Trådlöst"
 #: src/lib/fcitx-utils/key.cpp:216
 msgctxt "Key name"
 msgid "Media Fast Forward"
-msgstr "Spola framåt media"
+msgstr "Spola framåt"
 
 #: src/lib/fcitx-utils/key.cpp:217
 msgctxt "Key name"
@@ -1831,7 +1832,7 @@ msgstr "Stäng av"
 #: src/lib/fcitx-utils/key.cpp:226
 msgctxt "Key name"
 msgid "Suspend"
-msgstr "Strömsparläge"
+msgstr "Viloläge"
 
 #: src/lib/fcitx-utils/key.cpp:227
 msgctxt "Key name"
@@ -1886,7 +1887,7 @@ msgstr "Gör om"
 #: src/lib/fcitx-utils/key.cpp:237
 msgctxt "Key name"
 msgid "Print Screen"
-msgstr "Print Screen"
+msgstr "Skärmdump"
 
 #: src/lib/fcitx-utils/key.cpp:238
 msgctxt "Key name"
@@ -2258,19 +2259,19 @@ msgstr "Aktiveringstangent endast för aktuellt inmatningssammanhang"
 
 #: src/modules/imselector/imselector.h:45
 msgid "Hotkey for switching to the N-th input method"
-msgstr "Snabbtangent för att växla till den n:te inmatningsmetoden"
+msgstr "Snabbtangent för att växla till inmatningsmetod nummer n"
 
 #: src/modules/imselector/imselector.h:50
 #: src/modules/imselector/imselector.h:60
 msgid "The n-th hotkey in the list selects the n-th input method."
-msgstr "Den n:te snabbtangenten i listan väljer den n:te inmatningsmetoden."
+msgstr "Den n:te snabbtangenten i listan väljer inmatningsmetod nummer n."
 
 #: src/modules/imselector/imselector.h:54
 msgid ""
 "Hotkey for switching to the N-th input method for only current input context"
 msgstr ""
-"Snabbtangent för att växla till den n:te inmatningsmetoden endast för "
-"aktuellt inmatningssammanhang"
+"Snabbtangent för att växla till inmatningsmetod nummer n endast för aktuellt "
+"inmatningssammanhang"
 
 #: src/modules/imselector/imselectortempmode.cpp:196
 msgid "Select local input method:"
@@ -2318,7 +2319,7 @@ msgstr "Enchant"
 
 #: src/modules/spell/spell.h:39
 msgid "Backends"
-msgstr "Bakändar"
+msgstr "Bakgrundsmoduler"
 
 #: src/modules/unicode/charselectdata.cpp:222
 #, c++-format
@@ -2473,7 +2474,7 @@ msgstr "Starta inmatningsmetod"
 
 #: data/fcitx5-wayland-launcher.desktop.in.in:2
 msgid "Fcitx 5 Wayland Launcher (Experimental)"
-msgstr "Fcitx 5 Wayland-startare (experimentell)"
+msgstr "Fcitx 5-startare för Wayland (experimentell)"
 
 #: src/ui/classic/classicui.conf.in.in:2
 msgid "Classic User Interface"
@@ -2497,11 +2498,11 @@ msgstr "KDE-panel för inmatningsmetod"
 
 #: src/frontend/fcitx4frontend/fcitx4frontend.conf.in.in:2
 msgid "Fcitx4 Frontend"
-msgstr "Fcitx4-gränssnitt"
+msgstr "Fcitx 4-gränssnitt"
 
 #: src/frontend/waylandim/waylandim.conf.in.in:2
 msgid "Wayland Input method frontend"
-msgstr "Gränssnitt för Wayland-inmatningsmetod"
+msgstr "Gränssnitt för inmatningsmetod i Wayland"
 
 #: src/frontend/ibusfrontend/ibusfrontend.conf.in.in:2
 msgid "IBus Frontend"
@@ -2517,7 +2518,7 @@ msgstr "D-Bus-gränssnitt"
 
 #: src/modules/notificationitem/notificationitem.conf.in.in:2
 msgid "Status Notifier"
-msgstr "Statusnotifierare"
+msgstr "Statusmeddelare"
 
 #: src/modules/notificationitem/notificationitem.conf.in.in:3
 msgid "DBus based new Freedesktop.org tray icon"

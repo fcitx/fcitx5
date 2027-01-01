@@ -6,15 +6,15 @@
 # Xuetian Weng <wengxt@gmail.com>, 2017
 # ABE Tsunehiko, 2017
 # Takuro Onoue <kusanaginoturugi@gmail.com>, 2022
-# UTUMI Hirosi <utuhiro78@yahoo.co.jp>, 2026
+# UTUMI Hirosi <utuhiro78@yahoo.co.jp>, 2027
 #
 msgid ""
 msgstr ""
 "Project-Id-Version: fcitx5\n"
 "Report-Msgid-Bugs-To: fcitx-dev@googlegroups.com\n"
-"POT-Creation-Date: 2026-12-31 20:24+0000\n"
+"POT-Creation-Date: 2027-01-01 20:24+0000\n"
 "PO-Revision-Date: 2017-11-23 04:14+0000\n"
-"Last-Translator: UTUMI Hirosi <utuhiro78@yahoo.co.jp>, 2026\n"
+"Last-Translator: UTUMI Hirosi <utuhiro78@yahoo.co.jp>, 2027\n"
 "Language-Team: Japanese (https://app.transifex.com/fcitx/teams/12005/ja/)\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
@@ -851,7 +851,7 @@ msgstr "第1入力メソッドの情報を表示する"
 
 #: src/lib/fcitx/globalconfig.cpp:221
 msgid "Show input method list when switching input method"
-msgstr ""
+msgstr "入力メソッドを切り替える際に入力メソッドの一覧を表示する"
 
 #: src/lib/fcitx/globalconfig.cpp:224
 msgid "Default Candidates per page"
