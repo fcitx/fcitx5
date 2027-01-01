@@ -33,7 +33,7 @@ if (ENABLE_DBUS)
 endif()
 
 add_fcitx5_addon(classicui
-    classicui.cpp window.cpp theme.cpp inputwindow.cpp candidatemenu.cpp candidatemenulayout.cpp
+    classicui.cpp window.cpp theme.cpp inputwindow.cpp fixedpage.cpp candidatemenu.cpp candidatemenulayout.cpp
     plasmathemewatchdog.cpp colorhelper.cpp ${CLASSICUI_SRCS}
     )
 

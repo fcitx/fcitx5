@@ -151,7 +151,20 @@ ClassicUI::ClassicUI(Instance *instance) : instance_(instance) {
 ClassicUI::~ClassicUI() {}
 
 void ClassicUI::reloadConfig() {
-    readAsIni(config_, "conf/classicui.conf");
+    RawConfig raw;
+    readAsIni(raw, "conf/classicui.conf");
+    // Import earlier local configurations only when no explicit mode exists.
+    if (!raw.get("CandidateWidthMode")) {
+        auto enabled = [&](const char *key) {
+            auto value = raw.valueByPath(key);
+            return value && *value == "True";
+        };
+        raw["CandidateWidthMode"] =
+            enabled("FixedCandidateWindow")    ? "Fixed Width"
+            : enabled("SmoothCandidateWindow") ? "Smooth Expansion"
+                                               : "Adaptive";
+    }
+    config_.load(raw);
     reloadTheme();
 }
 

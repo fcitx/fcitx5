@@ -20,7 +20,7 @@ namespace fcitx::classicui {
 class XCBCandidateMenu : public XCBWindow {
 public:
     explicit XCBCandidateMenu(XCBUI *ui);
-    bool show(InputContext *inputContext, size_t candidateIndex,
+    bool show(InputContext *inputContext, CandidatePosition position,
               const Rect &anchor);
     void hide();
     void raise();

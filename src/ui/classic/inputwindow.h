@@ -8,8 +8,11 @@
 #define _FCITX_UI_CLASSIC_INPUTWINDOW_H_
 
 #include <cstddef>
+#include <cstdint>
 #include <functional>
 #include <initializer_list>
+#include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -23,15 +26,19 @@
 #include <yoga/YGConfig.h>
 #include <yoga/YGNode.h>
 #include <yoga/Yoga.h>
+#include "fcitx-utils/event.h"
+#include "fcitx-utils/handlertable.h"
 #include "fcitx-utils/macros.h"
 #include "fcitx-utils/misc.h"
 #include "fcitx-utils/rect.h"
 #include "fcitx-utils/textformatflags.h"
 #include "fcitx-utils/trackableobject.h"
 #include "fcitx/candidatelist.h"
+#include "fcitx/event.h"
 #include "fcitx/inputcontext.h"
 #include "fcitx/text.h"
 #include "common.h"
+#include "fixedcandidate.h"
 
 namespace fcitx::classicui {
 
@@ -161,8 +168,50 @@ protected:
     int candidateIndex_ = -1;
     CandidateLayoutHint layoutHint_ = CandidateLayoutHint::NotSet;
     int hoverIndex_ = -1;
+    int fixedWidth_ = 0;
+    int offset_ = 0;
+    std::vector<int> indices_;
+    // Keyboard hints and temporary modes own their shortcuts.
+    bool engineKeys_ = false;
+    int nativePage_ = -1;
+    std::weak_ptr<CandidateList> pageSource_;
+    std::vector<std::pair<std::string, std::string>> pageWords_;
+    int hintCursor_ = -1;
+    int seekIndex_ = -1;
+    bool moreInList_ = false;
+    enum class NativeTurn { None, Previous, Next };
+    NativeTurn nativeTurn_ = NativeTurn::None;
+    std::optional<CandidatePosition> menuPosition(size_t index) const;
+    int selected_ = 0;
+    std::vector<int> previousPages_;
+    std::string composition_;
+    std::unique_ptr<HandlerTableEntryBase> keyHandler_;
+    std::pair<int, int> layoutPage(InputContext *inputContext);
+    bool advanceToTarget();
+    void advanceOffset();
+    void resetPage();
+    void turnPage(bool back, bool last = false);
+    void choose(int index);
+    void fixedKey(KeyEvent &key);
+    void fitPage();
+    std::shared_ptr<CandidateList> currentPageSource() const;
+    void preparePage(InputContext *ic, std::shared_ptr<CandidateList> &list);
+
+    virtual void drawFrame(InputContext *ic, int width, int height) = 0;
+    virtual int minimumWidth(InputContext *) const {
+        return fixedWidth_ ? fixedWidth_ : 480;
+    }
 
 private:
+    void resetSize();
+    void stabilizeSize(int &width, int &height);
+    int frameWidth(uint64_t time);
+    int targetWidth_ = 0;
+    int startWidth_ = 0;
+    int stableHeight_ = 0;
+    uint64_t startTime_ = 0;
+    std::unique_ptr<EventSourceTime> frameTimer_;
+
     std::pair<unsigned int, unsigned int> sizeHint();
 
     int menuCandidateIndex_ = -1;
